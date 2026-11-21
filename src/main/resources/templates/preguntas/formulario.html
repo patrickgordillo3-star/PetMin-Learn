@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${tituloFormulario} + ' | PetMin Learn'">Pregunta | PetMin Learn</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar}"></div>
+<main class="page-shell form-shell">
+    <a class="back-link" th:href="@{/preguntas}">← Volver al banco</a>
+    <section class="page-title-row form-title"><div><p class="eyebrow">INGLÉS BÁSICO</p><h1 th:text="${tituloFormulario}">Crear pregunta</h1><p class="muted">Completa el contenido y define la alternativa correcta para uso docente.</p></div></section>
+    <form class="editor-card" th:object="${pregunta}" th:action="${accionFormulario}" method="post">
+        <div class="validation-summary" th:if="${#fields.hasErrors('*')}">
+            <strong>Revisa la información del formulario.</strong>
+            <ul><li th:each="error : ${#fields.errors('*')}" th:text="${error}">Mensaje de validación</li></ul>
+        </div>
+        <div class="form-grid">
+            <label class="form-field full"><span>Tema <i>*</i></span>
+                <select th:field="*{temaId}"><option value="">Selecciona un tema</option><option th:each="tema : ${temas}" th:value="${tema.id}" th:text="${tema.nombre}">Saludos</option></select>
+                <small class="field-error" th:if="${#fields.hasErrors('temaId')}" th:errors="*{temaId}"></small>
+            </label>
+            <label class="form-field full"><span>Enunciado <i>*</i></span>
+                <textarea th:field="*{enunciado}" rows="3" placeholder="Escribe la pregunta en inglés o español"></textarea>
+                <small class="field-error" th:if="${#fields.hasErrors('enunciado')}" th:errors="*{enunciado}"></small>
+            </label>
+            <label class="form-field"><span>Alternativa A <i>*</i></span><input th:field="*{alternativaA}" type="text" maxlength="250" placeholder="Primera alternativa"><small class="field-error" th:if="${#fields.hasErrors('alternativaA')}" th:errors="*{alternativaA}"></small></label>
+            <label class="form-field"><span>Alternativa B <i>*</i></span><input th:field="*{alternativaB}" type="text" maxlength="250" placeholder="Segunda alternativa"><small class="field-error" th:if="${#fields.hasErrors('alternativaB')}" th:errors="*{alternativaB}"></small></label>
+            <label class="form-field"><span>Alternativa C <i>*</i></span><input th:field="*{alternativaC}" type="text" maxlength="250" placeholder="Tercera alternativa"><small class="field-error" th:if="${#fields.hasErrors('alternativaC')}" th:errors="*{alternativaC}"></small></label>
+            <label class="form-field"><span>Alternativa D <i>*</i></span><input th:field="*{alternativaD}" type="text" maxlength="250" placeholder="Cuarta alternativa"><small class="field-error" th:if="${#fields.hasErrors('alternativaD')}" th:errors="*{alternativaD}"></small></label>
+            <label class="form-field"><span>Respuesta correcta <i>*</i></span>
+                <select th:field="*{respuestaCorrecta}"><option value="">Selecciona una opción</option><option th:each="opcion : ${opciones}" th:value="${opcion}" th:text="${opcion.etiqueta}">A</option></select>
+                <small class="field-help">Este dato se conserva en el formulario docente y no aparece en el listado de preguntas.</small>
+                <small class="field-error" th:if="${#fields.hasErrors('respuestaCorrecta')}" th:errors="*{respuestaCorrecta}"></small>
+            </label>
+            <label class="form-field"><span>Dificultad <i>*</i></span>
+                <select th:field="*{dificultad}"><option value="">Selecciona una dificultad</option><option th:each="nivel : ${dificultades}" th:value="${nivel}" th:text="${nivel.etiqueta}">Fácil</option></select>
+                <small class="field-error" th:if="${#fields.hasErrors('dificultad')}" th:errors="*{dificultad}"></small>
+            </label>
+            <label class="form-field full"><span>Explicación <i>*</i></span>
+                <textarea th:field="*{explicacion}" rows="3" maxlength="1000" placeholder="Explica brevemente por qué esa opción es correcta"></textarea>
+                <small class="field-error" th:if="${#fields.hasErrors('explicacion')}" th:errors="*{explicacion}"></small>
+            </label>
+        </div>
+        <div class="form-actions"><a class="button button-quiet" th:href="@{/preguntas}">Cancelar</a><button class="button button-primary" type="submit">Guardar pregunta</button></div>
+    </form>
+    <footer class="page-footer"><span>PetMin Learn</span><span>Los campos con * son obligatorios.</span></footer>
+</main>
+</body>
+</html>

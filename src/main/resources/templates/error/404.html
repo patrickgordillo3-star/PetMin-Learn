@@ -1,0 +1,5 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>No encontrado | PetMin Learn</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body><div th:replace="~{fragments/nav :: navbar}"></div><main class="page-shell"><section class="empty-state error-state"><span class="empty-icon">?</span><h1>Ese contenido no está disponible</h1><p th:text="${mensaje}">No encontramos lo que buscas.</p><a class="button button-primary" th:href="@{/preguntas}">Volver al banco</a></section></main></body>
+</html>

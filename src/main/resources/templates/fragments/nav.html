@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header class="topbar" th:fragment="navbar">
+    <a class="brand" th:href="@{/}" aria-label="PetMin Learn, inicio">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>PetMin <strong>Learn</strong><small>Aprender para cuidar</small></span>
+    </a>
+    <nav class="main-nav" aria-label="Navegación principal">
+        <a th:href="@{/}">Inicio</a>
+        <a th:href="@{/preguntas}">Banco de preguntas</a>
+        <a th:href="@{/docentes}">Docentes</a>
+        <a th:href="@{/aulas}">Aulas</a>
+        <a th:href="@{/estudiantes}">Estudiantes</a>
+        <a th:href="@{/asignaciones}">Asignaciones</a>
+    </nav>
+    <span class="nav-note">Inglés Básico <span class="dot"></span> Espacio docente</span>
+</header>
+</body>
+</html>

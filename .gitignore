@@ -1,0 +1,31 @@
+/target/
+/data/
+*.mv.db
+*.trace.db
+*.lock.db
+/.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+*.log
+
+# Variables de entorno y credenciales locales
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*
+secrets*
+
+# Archivos temporales y del sistema
+*.tmp
+*.temp
+*.swp
+*.swo
+Thumbs.db
+.DS_Store

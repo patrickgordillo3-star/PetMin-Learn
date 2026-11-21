@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PetMin Learn | Inicio</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar}"></div>
+<main class="page-shell">
+    <section class="hero">
+        <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-line"></span> PLATAFORMA EDUCATIVA</p>
+            <h1>Preguntas que ayudan<br><span>a crecer.</span></h1>
+            <p class="hero-text">Organiza el material de Inglés Básico y prepara actividades para reforzar el aprendizaje, tema por tema.</p>
+            <a class="button button-light" th:href="@{/preguntas}">Explorar el banco <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+            <div class="book-stack"><div class="book book-back"></div><div class="book book-middle"></div><div class="book book-front"><span>Aa</span></div></div>
+            <span class="spark spark-one">✦</span><span class="spark spark-two">✦</span><span class="hero-pill">¡Vamos paso a paso!</span>
+        </div>
+    </section>
+
+    <section class="section-block">
+        <div class="section-heading">
+            <div><p class="eyebrow">UN VISTAZO AL BANCO</p><h2>Un espacio listo para enseñar</h2></div>
+            <a class="text-link" th:href="@{/preguntas}">Ver todas las preguntas <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="stats-grid">
+            <article class="stat-card stat-blue"><span class="stat-icon">▤</span><span class="stat-label">Preguntas en el banco</span><strong th:text="${totalPreguntas}">40</strong><span class="stat-foot">Material disponible</span></article>
+            <article class="stat-card stat-mint"><span class="stat-icon">✓</span><span class="stat-label">Temas para explorar</span><strong th:text="${#lists.size(temas)}">8</strong><span class="stat-foot">De Inglés Básico</span></article>
+            <article class="stat-card stat-peach"><span class="stat-icon">✎</span><span class="stat-label">Preguntas pendientes</span><strong th:text="${preguntasPendientes}">0</strong><span class="stat-foot">Por revisar</span></article>
+        </div>
+    </section>
+
+    <section class="section-block topics-block">
+        <div class="section-heading"><div><p class="eyebrow">INGLÉS BÁSICO</p><h2>Ocho temas para comenzar</h2></div></div>
+        <div class="topics-grid">
+            <a class="topic-card" th:each="tema, estado : ${temas}" th:href="@{/preguntas(temaId=${tema.id})}">
+                <span class="topic-number" th:text="${#numbers.formatInteger(estado.count, 2)}">01</span>
+                <span class="topic-name" th:text="${tema.nombre}">Saludos</span>
+                <span class="topic-arrow" aria-hidden="true">↗</span>
+            </a>
+        </div>
+    </section>
+
+    <footer class="page-footer"><span>PetMin Learn</span><span>Un proyecto educativo para aprender con cuidado.</span></footer>
+</main>
+</body>
+</html>
