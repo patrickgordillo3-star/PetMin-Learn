@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${tituloFormulario} + ' | PetMin Learn'">Pregunta | PetMin Learn</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
+<link rel="stylesheet" th:href="@{/css/workspace.css}"></head>
 <body>
 <div th:replace="~{fragments/nav :: navbar}"></div>
-<main class="page-shell form-shell">
+<main id="main-content" class="page-shell form-shell">
     <a class="back-link" th:href="@{/preguntas}">← Volver al banco</a>
     <section class="page-title-row form-title"><div><p class="eyebrow">INGLÉS BÁSICO</p><h1 th:text="${tituloFormulario}">Crear pregunta</h1><p class="muted">Completa el contenido y define la alternativa correcta para uso docente.</p></div></section>
     <form class="editor-card" th:object="${pregunta}" th:action="${accionFormulario}" method="post">

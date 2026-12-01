@@ -33,7 +33,7 @@ public class StoreSecurityConfig {
    .authorizeHttpRequests(a->a.requestMatchers("/api/v1/public/**").permitAll().anyRequest().authenticated())
    .oauth2ResourceServer(o->o.jwt(j->{})).build();
  }
- @Bean @Order(2) SecurityFilterChain web(HttpSecurity http)throws Exception{
+ @Bean @Order(2) @Profile("!server") SecurityFilterChain web(HttpSecurity http)throws Exception{
   return http.authorizeHttpRequests(a->a.requestMatchers("/tienda","/shop/**","/css/**","/error").permitAll()
    .anyRequest().access((authentication,context)->new org.springframework.security.authorization.AuthorizationDecision(
     "127.0.0.1".equals(context.getRequest().getRemoteAddr())||"::1".equals(context.getRequest().getRemoteAddr())||"0:0:0:0:0:0:0:1".equals(context.getRequest().getRemoteAddr()))))

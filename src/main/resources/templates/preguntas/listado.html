@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Banco de preguntas | PetMin Learn</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
+<link rel="stylesheet" th:href="@{/css/workspace.css}"></head>
 <body>
 <div th:replace="~{fragments/nav :: navbar}"></div>
-<main class="page-shell">
+<main id="main-content" class="page-shell">
     <section class="page-title-row">
         <div><p class="eyebrow">MATERIAL DE APRENDIZAJE</p><h1>Banco de preguntas</h1><p class="muted">Revisa, organiza y edita las preguntas de Inglés Básico.</p></div>
         <a class="button button-primary" th:href="@{/preguntas/nueva}"><span aria-hidden="true">＋</span> Nueva pregunta</a>
