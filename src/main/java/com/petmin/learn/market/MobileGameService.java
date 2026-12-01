@@ -85,6 +85,12 @@ public class MobileGameService {
   learner.lastPosition=q.correctAnswer();
   return new AnswerResult(correct,"USADA");
  }
+ public record LibraryPack(StoreModels.Pack pack,int remaining,int used){}
+ public List<LibraryPack> library(String uid){
+  learner(uid);var history=used.findByUidOrderByUsedAtDesc(uid);var ids=new HashSet<Long>();var fingerprints=new HashSet<String>();history.forEach(r->{ids.add(r.questionId);fingerprints.add(r.fingerprint);});
+  if(!demo)return List.of();
+  return orders.findByFirebaseUidAndStatusAndModeOrderByCreatedAtDesc(uid,"APPROVED","DEMO").stream().map(PurchaseOrder::getPack).distinct().map(p->{var values=read(p.getQuestionsJson());int remaining=(int)values.stream().filter(q->!ids.contains(q.id())&&!fingerprints.contains(QuestionOrder.fingerprint(q.prompt()))).count();return new LibraryPack(StoreModels.pack(p),remaining,values.size()-remaining);}).toList();
+ }
  public Progress progress(String uid){
   var l=learner(uid);var rows=used.findByUidOrderByUsedAtDesc(uid);var fingerprints=new HashSet<String>();var ids=new HashSet<Long>();rows.forEach(r->{fingerprints.add(r.fingerprint);ids.add(r.questionId);});
   return new Progress(45,read(l.trialJson).stream().filter(q->!ids.contains(q.id())&&!fingerprints.contains(QuestionOrder.fingerprint(q.prompt()))).count(),(int)pool(l).stream().filter(q->!ids.contains(q.id())&&!fingerprints.contains(QuestionOrder.fingerprint(q.prompt()))).count(),rows.size(),rows.stream().limit(100).map(r->new History(r.questionId,r.topic,r.prompt,"Usada",r.correct,r.usedAt)).toList());

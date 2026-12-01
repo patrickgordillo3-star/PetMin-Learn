@@ -17,6 +17,17 @@ public class StoreService {
  private final ObjectMapper json; private final boolean demo;
  public StoreService(StorePackageRepository p,PurchaseOrderRepository o,PreguntaRepository q,ObjectMapper j,@Value("${petmin.store.demo-enabled:false}") boolean demo){packages=p;orders=o;questions=q;json=j;this.demo=demo;}
  public boolean demoEnabled(){return demo;}
+ public record PackDetail(StoreModels.Pack pack,Map<String,Long> subtopics){}
+ public PackDetail publicDetail(Long id){
+  var p=packages.findById(id).filter(value->value.getQuestionCount()==150&&value.getCourse()!=null&&value.getTopic()!=null).orElseThrow(()->new ResponseStatusException(NOT_FOUND,"Tema no encontrado."));
+  try{var values=json.readValue(p.getQuestionsJson(),new com.fasterxml.jackson.core.type.TypeReference<List<StoreModels.Question>>(){});var counts=new TreeMap<String,Long>();for(var q:values)counts.merge(q.subtopic()==null?"General":q.subtopic(),1L,Long::sum);return new PackDetail(StoreModels.pack(p),counts);}catch(com.fasterxml.jackson.core.JsonProcessingException e){throw new IllegalStateException("No se pudo leer el tema.",e);}
+ }
+ public List<StoreModels.Pack> publicCatalog(){return catalog().stream().filter(p->p.questionCount()==150&&p.course()!=null&&p.topic()!=null).toList();}
+ @Transactional public StoreModels.Order checkoutPublished(String uid,StoreModels.Checkout request){
+  var pack=packages.findById(request.packageId()).orElseThrow(()->new ResponseStatusException(NOT_FOUND,"Paquete no encontrado."));
+  if(pack.getQuestionCount()!=150||pack.getCourse()==null||pack.getTopic()==null)throw new ResponseStatusException(CONFLICT,"Este paquete pertenece al historial y no admite nuevas compras. Elige un tema de 150 preguntas.");
+  return checkout(uid,request);
+ }
  public List<StoreModels.Pack> catalog(){return packages.findAll().stream().map(StoreModels::pack).toList();}
  @Transactional public StorePackage createPackage(String name,String description,BigDecimal price,String currency,List<Long> ids){
   if(name==null||name.isBlank()||name.trim().length()>120||description==null||description.length()>1000)throw new IllegalArgumentException("Completa el nombre y una descripción de hasta 1000 caracteres.");
