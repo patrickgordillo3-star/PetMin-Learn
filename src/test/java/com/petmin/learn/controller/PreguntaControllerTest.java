@@ -16,6 +16,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(PreguntaController.class)
+@org.springframework.context.annotation.Import(com.petmin.learn.store.StoreSecurityConfig.class)
 class PreguntaControllerTest {
 
     @Autowired private MockMvc mockMvc;

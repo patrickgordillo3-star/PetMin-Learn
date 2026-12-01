@@ -1,0 +1,29 @@
+package com.petmin.learn.store;
+import com.petmin.learn.entity.EstadoPregunta;
+import com.petmin.learn.repository.PreguntaRepository;
+import java.math.BigDecimal;
+import java.util.*;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.beans.factory.annotation.Value;
+@Controller
+public class StoreWebController {
+ private final StoreService store;private final PreguntaRepository questions;
+ private final String project;private final String apiKey;
+ public StoreWebController(StoreService s,PreguntaRepository q,@Value("${petmin.firebase.project-id:petmin-eb99b}")String p,@Value("${petmin.firebase.web-api-key:}")String key){store=s;questions=q;project=p;apiKey=key;}
+ @GetMapping("/paquetes") public String admin(Model model){
+  model.addAttribute("packages",store.catalog());model.addAttribute("questions",questions.findByEstadoOrderByTemaNombreAscIdAsc(EstadoPregunta.APROBADA));
+  return "store/admin";
+ }
+ @PostMapping("/paquetes") public String create(@RequestParam String name,@RequestParam(defaultValue="")String description,@RequestParam BigDecimal price,@RequestParam String currency,@RequestParam(required=false)List<Long> questionIds,RedirectAttributes flash){
+  try{store.createPackage(name,description,price,currency,questionIds);flash.addFlashAttribute("notice","Paquete de prueba creado. Su contenido queda guardado como una versión estable.");}
+  catch(IllegalArgumentException e){flash.addFlashAttribute("error",e.getMessage());}
+  return "redirect:/paquetes";
+ }
+ @GetMapping("/tienda") public String shop(Model model){model.addAttribute("demo",store.demoEnabled());return "store/shop";}
+ @GetMapping("/api/v1/public/config") @ResponseBody public Map<String,Object> config(){
+  return Map.of("projectId",project,"apiKey",apiKey,"authDomain",project+".firebaseapp.com","demoEnabled",store.demoEnabled());
+ }
+}

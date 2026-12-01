@@ -1,0 +1,67 @@
+package com.petmin.learn.store;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.petmin.learn.entity.*;
+import com.petmin.learn.repository.PreguntaRepository;
+import java.math.*;
+import java.security.SecureRandom;
+import java.util.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import static org.springframework.http.HttpStatus.*;
+@Service @Transactional(readOnly=true)
+public class StoreService {
+ private final StorePackageRepository packages; private final PurchaseOrderRepository orders; private final PreguntaRepository questions;
+ private final ObjectMapper json; private final boolean demo;
+ public StoreService(StorePackageRepository p,PurchaseOrderRepository o,PreguntaRepository q,ObjectMapper j,@Value("${petmin.store.demo-enabled:false}") boolean demo){packages=p;orders=o;questions=q;json=j;this.demo=demo;}
+ public boolean demoEnabled(){return demo;}
+ public List<StoreModels.Pack> catalog(){return packages.findAll().stream().map(StoreModels::pack).toList();}
+ @Transactional public void createPackage(String name,String description,BigDecimal price,String currency,List<Long> ids){
+  if(name==null||name.isBlank()||name.trim().length()>120||description==null||description.length()>1000)throw new IllegalArgumentException("Completa el nombre y una descripción de hasta 1000 caracteres.");
+  if(price==null||price.signum()<=0||price.precision()>12||price.scale()>2||price.compareTo(new BigDecimal("9999999999.99"))>0||currency==null||!Set.of("PEN","USD").contains(currency))throw new IllegalArgumentException("Escribe un precio positivo, con hasta dos decimales, y elige la moneda.");
+  if(ids==null||ids.size()<5||ids.size()>200||new HashSet<>(ids).size()!=ids.size())throw new IllegalArgumentException("Selecciona entre 5 y 200 preguntas distintas.");
+  var selected=questions.findByIdIn(ids);
+  if(selected.size()!=ids.size()||selected.stream().anyMatch(q->q.getEstado()!=EstadoPregunta.APROBADA))throw new IllegalArgumentException("Todas las preguntas deben existir y estar aprobadas.");
+  var snapshot=selected.stream().sorted(Comparator.comparing(Pregunta::getId)).map(q->new StoreModels.Question(q.getId(),q.getTema().getNombre(),q.getEnunciado(),List.of(q.getAlternativaA(),q.getAlternativaB(),q.getAlternativaC(),q.getAlternativaD()),q.getRespuestaCorrecta().ordinal(),q.getExplicacion())).toList();
+  try {packages.save(new StorePackage(name.trim(),description.trim(),price,currency,json.writeValueAsString(snapshot),snapshot.size()));}
+  catch(com.fasterxml.jackson.core.JsonProcessingException e){throw new IllegalStateException("No se pudo preparar el paquete.",e);}
+ }
+ private void requireDemo(){if(!demo)throw new ResponseStatusException(SERVICE_UNAVAILABLE,"El checkout de prueba está deshabilitado. No hay una pasarela de cobro real configurada.");}
+ @Transactional public StoreModels.Order checkout(String uid,StoreModels.Checkout request){
+  requireDemo();
+  var pack=packages.lockById(request.packageId()).orElseThrow(()->new ResponseStatusException(NOT_FOUND,"Paquete no encontrado."));
+  var existing=orders.findByFirebaseUidAndRequestId(uid,request.requestId().toString());
+  if(existing.isPresent()){
+   if(!existing.get().getPack().getId().equals(request.packageId()))throw new ResponseStatusException(CONFLICT,"El identificador ya corresponde a otro paquete.");
+   return StoreModels.order(existing.get());
+  }
+  return StoreModels.order(orders.save(new PurchaseOrder(UUID.randomUUID().toString(),uid,request.requestId().toString(),pack)));
+ }
+ @Transactional public StoreModels.Order confirm(String uid,String id,boolean approved){
+  requireDemo();
+  var order=orders.lockOwned(id,uid).orElseThrow(()->new ResponseStatusException(NOT_FOUND,"Orden no encontrada."));
+  order.confirmDemo(approved);
+  return StoreModels.order(order);
+ }
+ public List<StoreModels.Pack> owned(String uid){
+  if(!demo)return List.of();
+  return orders.findByFirebaseUidAndStatusAndModeOrderByCreatedAtDesc(uid,"APPROVED","DEMO").stream()
+   .map(PurchaseOrder::getPack).distinct().map(StoreModels::pack).toList();
+ }
+ public List<StoreModels.Question> quiz(String uid){
+  if(!demo)throw new ResponseStatusException(FORBIDDEN,"No tienes paquetes habilitados en este entorno.");
+  var unique=new LinkedHashMap<Long,StoreModels.Question>();
+  for(var order:orders.findByFirebaseUidAndStatusAndModeOrderByCreatedAtDesc(uid,"APPROVED","DEMO")){
+   try {for(var q:json.readValue(order.getPack().getQuestionsJson(),new TypeReference<List<StoreModels.Question>>(){}))unique.putIfAbsent(q.id(),q);}
+   catch(com.fasterxml.jackson.core.JsonProcessingException e){throw new IllegalStateException("No se pudo leer el paquete.",e);}
+  }
+  var byPrompt=new LinkedHashMap<String,StoreModels.Question>();
+  for(var q:unique.values())byPrompt.putIfAbsent(q.prompt().strip().toLowerCase(Locale.ROOT),q);
+  var available=new ArrayList<>(byPrompt.values());
+  if(available.size()<5)throw new ResponseStatusException(FORBIDDEN,"Necesitas un paquete de prueba aprobado con al menos cinco preguntas. Inicia sesión con la misma cuenta en la tienda de PetMin Learn.");
+  Collections.shuffle(available,new SecureRandom());
+  return List.copyOf(available.subList(0,5));
+ }
+}
