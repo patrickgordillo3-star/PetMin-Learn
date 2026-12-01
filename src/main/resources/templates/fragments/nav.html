@@ -16,6 +16,7 @@
 <div class="workspace-menu-links" th:fragment="menuLinks">
 <a th:href="@{/}" th:classappend="${active == 'inicio'} ? 'is-active' : ''" th:attr="aria-current=${active == 'inicio' ? 'page' : null}"><span class="workspace-nav-icon" aria-hidden="true">⌂</span>Inicio</a>
     <p class="workspace-nav-label">Contenido</p>
+<a th:href="@{/contenido}" th:classappend="${active == 'contenido'} ? 'is-active' : ''" th:attr="aria-current=${active == 'contenido' ? 'page' : null}"><span class="workspace-nav-icon" aria-hidden="true">▧</span>Cursos y temas</a>
 <a th:href="@{/preguntas}" th:classappend="${active == 'preguntas'} ? 'is-active' : ''" th:attr="aria-current=${active == 'preguntas' ? 'page' : null}"><span class="workspace-nav-icon" aria-hidden="true">▤</span>Banco de preguntas</a>
 <a th:href="@{/paquetes}" th:classappend="${active == 'paquetes'} ? 'is-active' : ''" th:attr="aria-current=${active == 'paquetes' ? 'page' : null}"><span class="workspace-nav-icon" aria-hidden="true">▦</span>Paquetes</a>
     <p class="workspace-nav-label">Gestión educativa</p>

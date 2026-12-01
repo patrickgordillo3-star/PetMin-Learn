@@ -10,7 +10,7 @@
 <div th:replace="~{fragments/nav :: navbar}"></div>
 <main id="main-content" class="page-shell form-shell">
     <a class="back-link" th:href="@{/preguntas}">← Volver al banco</a>
-    <section class="page-title-row form-title"><div><p class="eyebrow">INGLÉS BÁSICO</p><h1 th:text="${tituloFormulario}">Crear pregunta</h1><p class="muted">Completa el contenido y define la alternativa correcta para uso docente.</p></div></section>
+    <section class="page-title-row form-title"><div><p class="eyebrow">BANCO DE PREGUNTAS</p><h1 th:text="${tituloFormulario}">Crear pregunta</h1><p class="muted">Completa el contenido y define la alternativa correcta para uso docente.</p></div></section>
     <form class="editor-card" th:object="${pregunta}" th:action="${accionFormulario}" method="post">
         <div class="validation-summary" th:if="${#fields.hasErrors('*')}">
             <strong>Revisa la información del formulario.</strong>
@@ -18,9 +18,10 @@
         </div>
         <div class="form-grid">
             <label class="form-field full"><span>Tema <i>*</i></span>
-                <select th:field="*{temaId}"><option value="">Selecciona un tema</option><option th:each="tema : ${temas}" th:value="${tema.id}" th:text="${tema.nombre}">Saludos</option></select>
+                <select th:field="*{temaId}"><option value="">Selecciona un tema</option><option th:each="tema : ${temas}" th:value="${tema.id}" th:text="${tema.asignatura.nombre + ' · ' + tema.nombre}">Saludos</option></select>
                 <small class="field-error" th:if="${#fields.hasErrors('temaId')}" th:errors="*{temaId}"></small>
             </label>
+            <label class="form-field full"><span>Subtema</span><select th:field="*{subtemaId}"><option value="">General del tema seleccionado</option><option th:each="s:${subtemas}" th:value="${s.id}" th:text="${s.tema.asignatura.nombre + ' · ' + s.tema.nombre + ' · ' + s.nombre}"></option></select><small>Debe pertenecer al tema elegido.</small></label>
             <label class="form-field full"><span>Enunciado <i>*</i></span>
                 <textarea th:field="*{enunciado}" rows="3" placeholder="Escribe la pregunta en inglés o español"></textarea>
                 <small class="field-error" th:if="${#fields.hasErrors('enunciado')}" th:errors="*{enunciado}"></small>

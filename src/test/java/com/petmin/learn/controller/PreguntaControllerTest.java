@@ -22,6 +22,7 @@ class PreguntaControllerTest {
     @Autowired private MockMvc mockMvc;
     @MockitoBean private PreguntaService preguntaService;
     @MockitoBean private TemaService temaService;
+    @MockitoBean private com.petmin.learn.market.SubtemaRepository subtemas;
 
     @Test
     void mostrarListadoDevuelveVistaDelBanco() throws Exception {

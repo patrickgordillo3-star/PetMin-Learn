@@ -18,15 +18,22 @@ public class StoreService {
  public StoreService(StorePackageRepository p,PurchaseOrderRepository o,PreguntaRepository q,ObjectMapper j,@Value("${petmin.store.demo-enabled:false}") boolean demo){packages=p;orders=o;questions=q;json=j;this.demo=demo;}
  public boolean demoEnabled(){return demo;}
  public List<StoreModels.Pack> catalog(){return packages.findAll().stream().map(StoreModels::pack).toList();}
- @Transactional public void createPackage(String name,String description,BigDecimal price,String currency,List<Long> ids){
+ @Transactional public StorePackage createPackage(String name,String description,BigDecimal price,String currency,List<Long> ids){
   if(name==null||name.isBlank()||name.trim().length()>120||description==null||description.length()>1000)throw new IllegalArgumentException("Completa el nombre y una descripción de hasta 1000 caracteres.");
   if(price==null||price.signum()<=0||price.precision()>12||price.scale()>2||price.compareTo(new BigDecimal("9999999999.99"))>0||currency==null||!Set.of("PEN","USD").contains(currency))throw new IllegalArgumentException("Escribe un precio positivo, con hasta dos decimales, y elige la moneda.");
   if(ids==null||ids.size()<5||ids.size()>200||new HashSet<>(ids).size()!=ids.size())throw new IllegalArgumentException("Selecciona entre 5 y 200 preguntas distintas.");
   var selected=questions.findByIdIn(ids);
   if(selected.size()!=ids.size()||selected.stream().anyMatch(q->q.getEstado()!=EstadoPregunta.APROBADA))throw new IllegalArgumentException("Todas las preguntas deben existir y estar aprobadas.");
-  var snapshot=selected.stream().sorted(Comparator.comparing(Pregunta::getId)).map(q->new StoreModels.Question(q.getId(),q.getTema().getNombre(),q.getEnunciado(),List.of(q.getAlternativaA(),q.getAlternativaB(),q.getAlternativaC(),q.getAlternativaD()),q.getRespuestaCorrecta().ordinal(),q.getExplicacion())).toList();
-  try {packages.save(new StorePackage(name.trim(),description.trim(),price,currency,json.writeValueAsString(snapshot),snapshot.size()));}
+  var snapshot=selected.stream().sorted(Comparator.comparing(Pregunta::getId)).map(q->new StoreModels.Question(q.getId(),q.getTema().getNombre(),q.getEnunciado(),List.of(q.getAlternativaA(),q.getAlternativaB(),q.getAlternativaC(),q.getAlternativaD()),q.getRespuestaCorrecta().ordinal(),q.getExplicacion(),q.getTema().getAsignatura().getNombre(),q.getSubtema()==null?"General":q.getSubtema().getNombre())).toList();
+  try {return packages.save(new StorePackage(name.trim(),description.trim(),price,currency,json.writeValueAsString(snapshot),snapshot.size()));}
   catch(com.fasterxml.jackson.core.JsonProcessingException e){throw new IllegalStateException("No se pudo preparar el paquete.",e);}
+ }
+ @Transactional public void createTopicPackage(Long topicId,String name,String description,BigDecimal price,String currency){
+  var selected=questions.findByEstadoOrderByTemaNombreAscIdAsc(EstadoPregunta.APROBADA).stream().filter(q->q.getTema().getId().equals(topicId)).toList();
+  if(selected.size()!=150)throw new IllegalArgumentException("El tema necesita exactamente 150 preguntas aprobadas antes de publicar su paquete.");
+  if(selected.stream().anyMatch(q->q.getSubtema()==null||!q.getSubtema().getTema().getId().equals(topicId)))throw new IllegalArgumentException("Organiza todas las preguntas en subtemas del tema seleccionado.");
+  var pack=createPackage(name,description,price,currency,selected.stream().map(Pregunta::getId).toList());
+  pack.tagTopic(selected.getFirst().getTema().getAsignatura().getNombre(),selected.getFirst().getTema().getNombre());
  }
  private void requireDemo(){if(!demo)throw new ResponseStatusException(SERVICE_UNAVAILABLE,"El checkout de prueba está deshabilitado. No hay una pasarela de cobro real configurada.");}
  @Transactional public StoreModels.Order checkout(String uid,StoreModels.Checkout request){
@@ -37,6 +44,7 @@ public class StoreService {
    if(!existing.get().getPack().getId().equals(request.packageId()))throw new ResponseStatusException(CONFLICT,"El identificador ya corresponde a otro paquete.");
    return StoreModels.order(existing.get());
   }
+  if(orders.findByFirebaseUidAndStatusAndModeOrderByCreatedAtDesc(uid,"APPROVED","DEMO").stream().anyMatch(o->o.getPack().getId().equals(pack.getId())))throw new ResponseStatusException(CONFLICT,"Este paquete ya está habilitado para tu cuenta.");
   return StoreModels.order(orders.save(new PurchaseOrder(UUID.randomUUID().toString(),uid,request.requestId().toString(),pack)));
  }
  @Transactional public StoreModels.Order confirm(String uid,String id,boolean approved){

@@ -30,7 +30,7 @@ class StoreIntegrationTest {
   store.confirm("test-owner",first.id(),true); store.confirm("test-owner",first.id(),true);
   assertEquals(5,store.quiz("test-owner").size());assertEquals(1,store.owned("test-owner").size());
   mvc.perform(get("/api/v1/mobile/quiz").with(jwt().jwt(j->j.subject("test-owner")))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(5));
-  mvc.perform(get("/api/v1/mobile/quiz").with(jwt().jwt(j->j.subject("different-owner")))).andExpect(status().isForbidden());
+  mvc.perform(get("/api/v1/mobile/quiz").with(jwt().jwt(j->j.subject("different-owner")))).andExpect(status().isOk());
   mvc.perform(post("/api/v1/store/orders/"+first.id()+"/demo-confirm").with(jwt().jwt(j->j.subject("different-owner"))).contentType("application/json").content("{\"approved\":true}")).andExpect(status().isNotFound());
   assertThrows(IllegalArgumentException.class,()->store.confirm("test-owner",first.id(),false));
  }

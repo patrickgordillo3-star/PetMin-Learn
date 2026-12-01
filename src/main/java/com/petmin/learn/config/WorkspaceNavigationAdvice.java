@@ -12,7 +12,7 @@ public class WorkspaceNavigationAdvice {
     public Navigation workspace(HttpServletRequest request) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
         if (path.equals("/")) return new Navigation("inicio", "Inicio");
-        String[][] sections = {{"preguntas", "Banco de preguntas"}, {"paquetes", "Paquetes"},
+        String[][] sections = {{"contenido", "Cursos y temas"}, {"preguntas", "Banco de preguntas"}, {"paquetes", "Paquetes"},
             {"docentes", "Docentes"}, {"aulas", "Aulas"}, {"estudiantes", "Estudiantes"},
             {"asignaciones", "Asignaciones"}};
         for (String[] section : sections) {

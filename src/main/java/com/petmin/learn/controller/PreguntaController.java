@@ -25,6 +25,10 @@ public class PreguntaController {
 
     private final PreguntaService preguntaService;
     private final TemaService temaService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.petmin.learn.market.SubtemaRepository subtemas;
+    @ModelAttribute("subtemas")
+    public java.util.List<com.petmin.learn.market.Subtema> subtemas() { return subtemas.findAllByOrderByNombreAsc(); }
 
     public PreguntaController(PreguntaService preguntaService, TemaService temaService) {
         this.preguntaService = preguntaService;

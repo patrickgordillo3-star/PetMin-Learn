@@ -23,6 +23,7 @@ public class PreguntaMapper {
     public PreguntaFormDto toFormDto(Pregunta pregunta) {
         PreguntaFormDto formulario = new PreguntaFormDto();
         formulario.setTemaId(pregunta.getTema().getId());
+        formulario.setSubtemaId(pregunta.getSubtema() == null ? null : pregunta.getSubtema().getId());
         formulario.setEnunciado(pregunta.getEnunciado());
         formulario.setAlternativaA(pregunta.getAlternativaA());
         formulario.setAlternativaB(pregunta.getAlternativaB());

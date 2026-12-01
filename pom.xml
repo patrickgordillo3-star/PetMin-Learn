@@ -15,7 +15,7 @@
     <artifactId>petmin-learn</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>PetMin Learn</name>
-    <description>Banco docente de preguntas de Inglés Básico</description>
+    <description>Banco de cursos y tienda de temas educativos de PetMin</description>
 
     <properties>
         <java.version>21</java.version>

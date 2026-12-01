@@ -35,20 +35,20 @@ class CargaInicialTest {
     @PersistenceContext private EntityManager entityManager;
 
     @Test
-    void cargaCuarentaPreguntasYNoLasDuplicaAlEjecutarseOtraVez() throws Exception {
-        assertEquals(40, preguntaRepository.count());
-        assertEquals(8, temaRepository.count());
+    void cargaCuarentaYCincoPreguntasYNoLasDuplicaAlEjecutarseOtraVez() throws Exception {
+        assertEquals(45, preguntaRepository.count());
+        assertEquals(9, temaRepository.count());
 
         ApplicationArguments argumentos = new DefaultApplicationArguments();
         applicationRunner.run(argumentos);
         entityManager.clear();
 
-        assertEquals(40, preguntaRepository.count());
-        assertEquals(8, temaRepository.count());
+        assertEquals(45, preguntaRepository.count());
+        assertEquals(9, temaRepository.count());
         List<Tema> temas = temaRepository.findAll();
-        assertEquals(8, temas.size());
+        assertEquals(9, temas.size());
 
-        Pregunta antigua = preguntaRepository.findAllByOrderByIdDesc().getFirst();
+        Pregunta antigua = preguntaRepository.findById(1L).orElseThrow();
         antigua.actualizar(antigua.getTema(), "How do you say hola in English?", antigua.getAlternativaA(),
                 antigua.getAlternativaB(), antigua.getAlternativaC(), antigua.getAlternativaD(),
                 antigua.getRespuestaCorrecta(), antigua.getExplicacion(), antigua.getDificultad());
@@ -59,7 +59,7 @@ class CargaInicialTest {
 
         assertTrue(preguntaRepository.findAll().stream().anyMatch(pregunta ->
                 pregunta.getEnunciado().equals("¿Cómo se dice «hola» en inglés?")));
-        assertEquals(40, preguntaRepository.count());
+        assertEquals(45, preguntaRepository.count());
         assertTrue(preguntaRepository.findAll().stream().allMatch(pregunta ->
                 pregunta.getEnunciado().startsWith("¿")
                         || pregunta.getEnunciado().startsWith("Elige")
@@ -70,7 +70,7 @@ class CargaInicialTest {
                         .map(Pregunta::getEnunciado).filter(enunciado -> !(enunciado.startsWith("¿")
                                 || enunciado.startsWith("Elige") || enunciado.startsWith("Completa")
                                 || enunciado.startsWith("Lee") || enunciado.startsWith("En un diálogo"))).toList());
-        assertEquals(40, preguntaRepository.findAll().stream()
+        assertEquals(45, preguntaRepository.findAll().stream()
                 .filter(pregunta -> pregunta.getEstado() == EstadoPregunta.APROBADA).count());
         assertTrue(preguntaRepository.findAll().stream().allMatch(pregunta -> {
             List<String> opciones = List.of(pregunta.getAlternativaA(), pregunta.getAlternativaB(),
@@ -83,7 +83,7 @@ class CargaInicialTest {
                 java.util.stream.Collectors.groupingBy(Pregunta::getRespuestaCorrecta,
                         java.util.stream.Collectors.counting()));
         for (OpcionPregunta opcion : OpcionPregunta.values()) {
-            assertEquals(10L, porLetraCorrecta.getOrDefault(opcion, 0L),
+            assertEquals(opcion == OpcionPregunta.A ? 12L : 11L, porLetraCorrecta.getOrDefault(opcion, 0L),
                     "El banco debe repartir las respuestas correctas entre las cuatro posiciones.");
         }
     }

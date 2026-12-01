@@ -10,6 +10,10 @@ public class StorePackage {
  @Column(nullable=false,length=3) private String currency;
  @Lob @Column(nullable=false) private String questionsJson;
  @Column(nullable=false) private int questionCount;
+ @Column(length=120) private String course;
+ @Column(length=120) private String topic;
+ public String getCourse(){return course;} public String getTopic(){return topic;}
+ public void tagTopic(String course,String topic){this.course=course;this.topic=topic;}
  protected StorePackage() {}
  public StorePackage(String name,String description,BigDecimal price,String currency,String json,int count) {
   this.name=name;this.description=description;this.price=price;this.currency=currency;this.questionsJson=json;this.questionCount=count;

@@ -11,19 +11,20 @@ import org.springframework.beans.factory.annotation.Value;
 @Controller
 public class StoreWebController {
  private final StoreService store;private final PreguntaRepository questions;
+ @org.springframework.beans.factory.annotation.Autowired private com.petmin.learn.market.ContentService content;
  private final String project;private final String apiKey;
  public StoreWebController(StoreService s,PreguntaRepository q,@Value("${petmin.firebase.project-id:petmin-eb99b}")String p,@Value("${petmin.firebase.web-api-key:}")String key){store=s;questions=q;project=p;apiKey=key;}
  @GetMapping("/paquetes") public String admin(Model model){
-  model.addAttribute("packages",store.catalog());model.addAttribute("questions",questions.findByEstadoOrderByTemaNombreAscIdAsc(EstadoPregunta.APROBADA));
+  model.addAttribute("topics",content.topics());model.addAttribute("packages",store.catalog());model.addAttribute("questions",questions.findByEstadoOrderByTemaNombreAscIdAsc(EstadoPregunta.APROBADA));
   return "store/admin";
  }
- @PostMapping("/paquetes") public String create(@RequestParam String name,@RequestParam(defaultValue="")String description,@RequestParam BigDecimal price,@RequestParam String currency,@RequestParam(required=false)List<Long> questionIds,RedirectAttributes flash){
-  try{store.createPackage(name,description,price,currency,questionIds);flash.addFlashAttribute("notice","Paquete de prueba creado. Su contenido queda guardado como una versión estable.");}
+ @PostMapping("/paquetes") public String create(@RequestParam String name,@RequestParam(defaultValue="")String description,@RequestParam BigDecimal price,@RequestParam String currency,@RequestParam Long topicId,RedirectAttributes flash){
+  try{store.createTopicPackage(topicId,name,description,price,currency);flash.addFlashAttribute("notice","Paquete de prueba creado. Su contenido queda guardado como una versión estable.");}
   catch(IllegalArgumentException e){flash.addFlashAttribute("error",e.getMessage());}
   return "redirect:/paquetes";
  }
  @GetMapping("/tienda") public String shop(Model model){model.addAttribute("demo",store.demoEnabled());return "store/shop";}
  @GetMapping("/api/v1/public/config") @ResponseBody public Map<String,Object> config(){
-  return Map.of("projectId",project,"apiKey",apiKey,"authDomain",project+".firebaseapp.com","demoEnabled",store.demoEnabled());
+  return Map.of("projectId",project,"apiKey",apiKey,"authDomain",project+".firebaseapp.com","demoEnabled",store.demoEnabled(),"marketplaceVersion",2,"freeQuestions",45,"packageQuestions",150);
  }
 }
