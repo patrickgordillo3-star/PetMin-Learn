@@ -26,13 +26,13 @@ async function api(path,body){
  if(!response.ok)throw Error(data.detail||data.message||'No se pudo completar la solicitud. Vuelve a intentarlo.');return data;
 }
 function clearPrivate(){
- library=[];progress=null;order=null;detailPack=null;requests.clear();
+ library=[];progress=null;order=null;detailPack=null;requests.clear();$('private-loading').hidden=true;
  $('checkout').close();$('pack-detail').close();$('library').replaceChildren();$('legacy-items').replaceChildren();$('used-history').replaceChildren();$('legacy-library').hidden=true;
  $('home-stats').hidden=true;$('progress-content').hidden=true;
  for(const id of ['free-remaining','all-remaining','used-count','progress-used'])$(id).textContent='—';
 }
 function renderAccount(){
- const user=auth?.currentUser;$('login-panel').hidden=!!user;$('signed-panel').hidden=!user;
+ const user=auth?.currentUser;$('account-button').setAttribute('aria-label',user?'Mi cuenta':'Conectar mi cuenta');$('login-panel').hidden=!!user;$('signed-panel').hidden=!user;
  $('account-label').textContent=user?(user.displayName||user.email||'Mi cuenta'):'Conectar mi cuenta';$('account').textContent=user?.email||'';
  all('.signin-required').forEach(e=>e.hidden=!!user);
 }
@@ -92,13 +92,14 @@ async function refresh(){
   const catalog=await api('/api/v1/public/catalog');if(current!==revision)return;
   packs=catalog;renderCourses();renderCatalog();
   if(auth?.currentUser){
+   $('private-loading').hidden=false;
    const data=await Promise.all([api('/api/v1/mobile/library'),api('/api/v1/mobile/progress')]);if(current!==revision)return;
    library=data[0];progress=data[1];renderLibrary();renderProgress();renderCatalog();
   }
- }catch(e){if(current===revision){notice(e.message);$('retry').hidden=false;}}
+ }catch(e){if(current===revision){notice(e.message);$('retry').hidden=false;}}finally{if(current===revision)$('private-loading').hidden=true;}
 }
 async function openDetails(pack){
- detailPack=pack;$('detail-name').textContent=pack.name;$('detail-course').textContent=pack.course;$('detail-description').textContent=pack.description;$('detail-price').textContent=price(pack)+' · referencia de prueba';$('detail-subtopics').replaceChildren(text('li','Cargando subtemas…'));
+ detailPack=pack;$('detail-error').textContent='';$('detail-name').textContent=pack.name;$('detail-course').textContent=pack.course;$('detail-description').textContent=pack.description;$('detail-price').textContent=price(pack)+' · referencia de prueba';$('detail-subtopics').replaceChildren(text('li','Cargando subtemas…'));
  const owned=library.some(item=>item.pack.id===pack.id);$('detail-buy').textContent=owned?'Ya está en tu biblioteca':auth?.currentUser?'Añadir de prueba':'Conectar mi cuenta';$('detail-buy').disabled=owned;
  $('pack-detail').showModal();
  try{const data=await api('/api/v1/public/catalog/'+pack.id);if(detailPack?.id!==pack.id)return;$('detail-subtopics').replaceChildren();for(const [name,count] of Object.entries(data.subtopics))$('detail-subtopics').append(text('li',`${name} · ${count} preguntas`));}
@@ -107,21 +108,21 @@ async function openDetails(pack){
 async function buy(pack){
  if(!auth?.currentUser){$('pack-detail').close();view('cuenta');notice('Conecta tu cuenta de PetMin para añadir un tema a tu biblioteca.');return;}
  if(busy||!config.demoEnabled){if(!config.demoEnabled)notice('Las activaciones de prueba no están disponibles en este momento.');return;}
- busy=true;$('detail-buy').disabled=true;
+ busy=true;$('detail-buy').disabled=true;$('detail-error').textContent='';
  try{
   const key=auth.currentUser.uid+':'+pack.id;if(!requests.has(key))requests.set(key,crypto.randomUUID());
   order=await api('/api/v1/store/orders',{packageId:pack.id,requestId:requests.get(key)});
   $('pack-detail').close();$('order-detail').textContent=`${pack.name} · ${price(pack)} · 150 preguntas`;$('checkout').showModal();
- }catch(e){notice(e.message);}finally{busy=false;$('detail-buy').disabled=false;}
+ }catch(e){$('detail-error').textContent=e.message;}finally{busy=false;$('detail-buy').disabled=false;}
 }
 async function confirm(approved){
- if(!order||busy)return;busy=true;$('approve').disabled=$('decline').disabled=true;
+ if(!order||busy)return;busy=true;$('checkout-error').textContent='';$('approve').disabled=$('decline').disabled=true;
  try{
   const result=await api('/api/v1/store/orders/'+encodeURIComponent(order.id)+'/demo-confirm',{approved});
   requests.delete(auth.currentUser.uid+':'+order.packageId);$('checkout').close();order=null;
   notice(result.status==='APPROVED'?'El tema ya está en tu biblioteca. La activación fue simulada; no se cobró dinero.':'La simulación fue rechazada. El paquete no se añadió.',result.status==='APPROVED');
   await refresh();if(result.status==='APPROVED')view('biblioteca');
- }catch(e){notice(e.message);}finally{busy=false;$('approve').disabled=$('decline').disabled=false;}
+ }catch(e){$('checkout-error').textContent=e.message;}finally{busy=false;$('approve').disabled=$('decline').disabled=false;}
 }
 $('detail-buy').onclick=()=>detailPack&&buy(detailPack);$('close-detail').onclick=()=>$('pack-detail').close();$('close-checkout').onclick=()=>$('checkout').close();$('approve').onclick=()=>confirm(true);$('decline').onclick=()=>confirm(false);
 $('search').oninput=renderCatalog;$('sort').onchange=renderCatalog;$('history-search').oninput=renderProgress;$('history-filter').onchange=renderProgress;$('retry').onclick=refresh;
