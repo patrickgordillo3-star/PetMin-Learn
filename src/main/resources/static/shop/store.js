@@ -13,7 +13,22 @@ function courseStyle(value){
  return 'english';
 }
 const courseMark=value=>({math:'123',verbal:'Aa',pets:'🐾',english:'EN'})[courseStyle(value)];
+const courseCover=value=>({math:'/shop/themes/matematicas.png',verbal:'/shop/themes/comunicacion.png',english:'/shop/themes/ingles-basico.png',pets:'/shop/themes/cuidado-mascotas.png'})[courseStyle(value)]||'';
 const price=pack=>new Intl.NumberFormat('es-PE',{style:'currency',currency:pack.currency}).format(pack.price);
+function initPromoCarousel(){
+ const root=document.querySelector('[data-promo-carousel]');if(!root)return;
+ const slides=[...root.querySelectorAll('.promo-slide')],dots=[...root.querySelectorAll('[data-promo-to]')],reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ let index=0,timer=0,paused=false;
+ const show=next=>{index=(next+slides.length)%slides.length;slides.forEach((slide,i)=>{const active=i===index;slide.classList.toggle('is-active',active);slide.setAttribute('aria-hidden',String(!active));});dots.forEach((dot,i)=>{const active=i===index;dot.classList.toggle('is-active',active);if(active)dot.setAttribute('aria-current','true');else dot.removeAttribute('aria-current');});};
+ const stop=()=>{window.clearInterval(timer);timer=0;};
+ const start=()=>{stop();if(!paused&&!document.hidden&&!reduceMotion.matches)timer=window.setInterval(()=>show(index+1),5000);};
+ root.querySelector('[data-promo-prev]').addEventListener('click',()=>{show(index-1);start();});
+ root.querySelector('[data-promo-next]').addEventListener('click',()=>{show(index+1);start();});
+ dots.forEach((dot,i)=>dot.addEventListener('click',()=>{show(i);start();}));
+ root.addEventListener('pointerenter',()=>{paused=true;stop();});root.addEventListener('pointerleave',()=>{paused=false;start();});
+ root.addEventListener('focusin',()=>{paused=true;stop();});root.addEventListener('focusout',event=>{if(!root.contains(event.relatedTarget)){paused=false;start();}});
+ document.addEventListener('visibilitychange',start);reduceMotion.addEventListener?.('change',start);start();
+}
 function notice(value,success=false){$('message').textContent=value;$('message').hidden=!value;$('message').classList.toggle('success',success);}
 function view(name){
  if(!titles[name])name='inicio';
@@ -49,6 +64,7 @@ function renderCourses(){
  const every=text('button','Todos los cursos');every.classList.toggle('active',!course);every.onclick=()=>{course='';renderCourses();renderCatalog();};filters.append(every);
  for(const name of courses){
   const count=packs.filter(p=>p.course===name).length,card=text('button','',`course-card ${courseStyle(name)}`);
+  const image=courseCover(name);if(image){card.classList.add('has-course-image');const img=document.createElement('img');img.src=image;img.alt='';img.setAttribute('aria-hidden','true');img.loading='lazy';img.className='course-card-image';card.append(img);}
   card.append(text('span',courseMark(name),'course-mark'),text('strong',name),text('p',`${count} ${count===1?'tema disponible':'temas disponibles'} →`));
   card.onclick=()=>{course=name;renderCourses();renderCatalog();view('explorar');};cards.append(card);
   const chip=text('button',name);chip.classList.toggle('active',course===name);chip.onclick=()=>{course=name;renderCourses();renderCatalog();};filters.append(chip);
@@ -57,6 +73,7 @@ function renderCourses(){
 }
 function packCard(pack,ownedEntry){
  const article=text('article','',`pack-card ${courseStyle(pack.course)}`),cover=text('div','','pack-cover');
+ const image=courseCover(pack.course);if(image){cover.classList.add('has-cover-image');const img=document.createElement('img');img.src=image;img.alt='';img.setAttribute('aria-hidden','true');img.loading='lazy';img.className='pack-cover-image';cover.append(img);}
  cover.append(text('span',courseMark(pack.course),'cover-symbol'),text('span',pack.questionCount+' preguntas','cover-tag'));article.append(cover);
  const body=text('div','','pack-body');body.append(text('span',pack.course||'Historial de prueba','eyebrow'),text('h3',pack.name));
  const meta=text('div','','pack-meta');meta.append(text('span','4 alternativas'),text('span','1 respuesta correcta'));body.append(meta);
@@ -253,6 +270,7 @@ function firebaseLoginMessage(code){
 $('shop-login').onsubmit=async event=>{event.preventDefault();if(busy||!auth)return;busy=true;const button=event.target.querySelector('button');button.disabled=true;$('login-error').textContent='';try{await firebaseAuth.signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);}catch(e){$('login-error').textContent=firebaseLoginMessage(e.code);}finally{$('password').value='';busy=false;button.disabled=false;}};
 $('logout').onclick=async()=>{if(busy||!auth)return;await firebaseAuth.signOut(auth);notice('Sesión cerrada.');view('inicio');};
 view(location.hash.slice(1));renderAccount();
+initPromoCarousel();
 const loginButton=$('shop-login').querySelector('button');
 loginButton.disabled=true;
 void refresh();
