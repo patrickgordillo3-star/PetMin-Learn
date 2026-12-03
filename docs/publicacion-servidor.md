@@ -25,6 +25,8 @@ Configura las variables en `.env.vps`:
 | `PETMIN_ADMIN_JWT_SECRET` | Un secreto persistente para JWT administrativos, generado con `openssl rand -base64 32`. |
 | `PETMIN_FIREBASE_API_KEY` | La clave pública del SDK del proyecto existente `petmin-eb99b`. Si la clave tiene restricciones por referente, añade el dominio del VPS en Google Cloud. |
 | `PETMIN_STORE_DEMO_ENABLED` | `true` para solicitudes simuladas con revisión en el panel. |
+| `PETMIN_CATALOG_IMPORT_ENABLED` | `true` para publicar todos los cursos en una base nueva. Una base restaurada también conserva sus paquetes publicados. |
+| `PETMIN_CATALOG_DEMO_PRICE` | `25.00` como precio de referencia en soles para los paquetes de Inglés Básico, Razonamiento Matemático y Razonamiento Verbal al publicarlos por primera vez. |
 
 Para generar el hash usa `docker run --rm -it httpd:2.4-alpine htpasswd -nBC 12 admin`. Sustituye `admin` por el usuario elegido y copia únicamente lo que viene después del primer `:`. Conserva los valores de un mismo VPS entre despliegues. PostgreSQL solo usa las variables de inicialización al crear el volumen.
 

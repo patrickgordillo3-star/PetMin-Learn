@@ -142,6 +142,17 @@ Las preguntas agregadas manualmente se guardan como `MANUAL` y `APROBADA`. Las 4
 
 ## Tienda y juego Android (demo)
 
+### Publicar los 12 paquetes del catálogo
+
+Agrega estas variables al `.env` del proyecto para publicar los 11 paquetes de Inglés Básico, Razonamiento Matemático y Razonamiento Verbal junto al de Cuidado responsable de mascotas:
+
+```dotenv
+PETMIN_CATALOG_IMPORT_ENABLED=true
+PETMIN_CATALOG_DEMO_PRICE=25.00
+```
+
+En PowerShell ejecuta `docker compose up -d app` y abre [Explorar cursos](http://127.0.0.1:8080/tienda#explorar). Cada paquete ofrece 150 preguntas. El precio de referencia de los 11 paquetes se fija al publicarlos por primera vez. El de mascotas usa su propia configuración y se publica a S/ 10.00 por defecto. La carga conserva las preguntas, compras y progreso existentes y se registra una sola vez en PostgreSQL.
+
 ### Probar una compra simulada en Windows
 
 1. En el `.env` principal configura `PETMIN_STORE_DEMO_ENABLED=true` y `PETMIN_FIREBASE_API_KEY` con la clave pública del proyecto Firebase `petmin-eb99b`. En PowerShell ejecuta `docker compose up --build -d`.
