@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 public class MobileGameController {
  private final MobileGameService game;public MobileGameController(MobileGameService game){this.game=game;}
  public record Answer(@NotNull UUID attemptId,@NotNull Long questionId,@NotNull @Min(0) @Max(3) Integer selectedAnswer){}
- @GetMapping("/quiz") public List<MobileGameService.PlayQuestion> quiz(@AuthenticationPrincipal Jwt jwt,@RequestParam(defaultValue="free")String scope,@RequestParam(defaultValue="false")boolean fresh){return game.quiz(jwt.getSubject(),scope,fresh);}
+ @GetMapping("/quiz") public List<MobileGameService.PlayQuestion> quiz(@AuthenticationPrincipal Jwt jwt,@RequestParam(defaultValue="free")String scope,@RequestParam(defaultValue="false")boolean fresh,@RequestParam(defaultValue="false")boolean selectedBanks,@RequestParam(name="packageId",required=false)List<Long> packageIds){return game.quiz(jwt.getSubject(),scope,fresh,packageIds,selectedBanks);}
  @PostMapping("/answers") public MobileGameService.AnswerResult answer(@AuthenticationPrincipal Jwt jwt,@Valid @RequestBody Answer answer){return game.answer(jwt.getSubject(),answer.attemptId().toString(),answer.questionId(),answer.selectedAnswer());}
  @GetMapping("/library") public List<MobileGameService.LibraryPack> library(@AuthenticationPrincipal Jwt jwt){return game.library(jwt.getSubject());}
  @GetMapping("/progress") public MobileGameService.Progress progress(@AuthenticationPrincipal Jwt jwt){return game.progress(jwt.getSubject());}

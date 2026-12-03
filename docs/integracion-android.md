@@ -21,17 +21,21 @@ El script toma la configuración pública del proyecto Firebase desde el archivo
 1. Usa un paquete publicado como **Cuidado de las mascotas** o publica otro desde `/admin/paquetes` con un tema de 150 preguntas aprobadas.
 2. En `/tienda`, inicia sesión con **la misma cuenta de Firebase de PetMin Android**. El SDK web envía las credenciales directamente a Firebase. Si quieres probar Checkout Pro y la entrega al mismo UID, sigue [la guía de Mercado Pago](../README.md#probar-un-pago-con-mercado-pago-en-windows).
 3. Pulsa **Solicitar compra de prueba**. Con la cuenta ADMIN, entra a `/admin/ordenes` y aprueba la referencia. En la tienda, pulsa **Actualizar estado** en **Mi biblioteca**. Las solicitudes rechazadas no habilitan el paquete.
-4. Instala el APK actualizado. En **Juego → Conectar con PetMin Learn**, elige el tipo de conexión.
-5. Para emulador, guarda `http://10.0.2.2:8081`.
-6. Para teléfono físico conectado por USB con depuración habilitada, prepara el túnel:
+4. Instala el APK actualizado. En **Ajustes → Conexión educativa**, configura PetMin Learn si es necesario.
+5. Abre **Seleccionar bancos de preguntas** y pulsa **Actualizar compras**. Los paquetes aprobados de la misma cuenta aparecerán en la lista; los nuevos se seleccionan automáticamente y puedes marcar o desmarcar temas.
+6. Después de comprar otro paquete desde la tienda, vuelve a Ajustes y pulsa **Actualizar compras**. La selección se guarda por cuenta y se aplica en los siguientes retos.
+7. Para emulador, guarda `http://10.0.2.2:8081`.
+8. Para teléfono físico conectado por USB con depuración habilitada, prepara el túnel:
 
 ```powershell
 adb reverse tcp:8081 tcp:8081
 ```
 
 Luego guarda `http://127.0.0.1:8081` mediante **Usar teléfono por USB**.
-7. Pulsa **Nuevo reto libre** o reintenta la preparación del reto. El servidor selecciona cinco preguntas de los paquetes habilitados para esa cuenta.
-8. Repite la compra con resultado rechazado o usa otra cuenta. Comprueba que el paquete esté ausente de la biblioteca y que el reto siga tomando preguntas del banco habilitado para esa cuenta, incluidas las 45 gratuitas si están disponibles.
+9. Pulsa **Nuevo reto libre** o prepara una misión. El servidor elige cinco preguntas de los temas seleccionados; si no hay temas seleccionados, usa las preguntas gratuitas.
+10. Usa otra cuenta para comprobar que sus compras y selección están aisladas.
+
+La app obtiene los paquetes aprobados de `GET /api/v1/mobile/packages`. Los retos se solicitan a `GET /api/v1/mobile/quiz` con el JWT de Firebase, `selectedBanks=true` y un `packageId` repetido por cada tema seleccionado. El servidor vuelve a comprobar que cada paquete pertenezca al UID autenticado. Las misiones de comida conservan el snapshot de preguntas guardado en Room; cambiar la selección no altera una misión ya iniciada ni envía comandos al ESP32.
 
 La demo no escucha en la red Wi-Fi. HTTP solo se admite en Android debug para loopback, USB o el alias del emulador. Las conexiones remotas requieren HTTPS. El tutor Ollama sigue usando su configuración independiente.
 
