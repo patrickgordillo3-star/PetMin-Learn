@@ -15,11 +15,15 @@ public interface EstudianteRepository extends JpaRepository<Estudiante, Long> {
     @EntityGraph(attributePaths = {"aula", "aula.docenteResponsable"})
     List<Estudiante> findByAulaIdAndActivoTrueOrderByApellidosAscNombresAsc(Long aulaId);
     @EntityGraph(attributePaths = {"aula", "aula.docenteResponsable"})
-    @Query("select e from Estudiante e where (:aulaId is null or e.aula.id = :aulaId) and " +
-            "(:busqueda is null or lower(e.codigoInterno) like lower(concat('%', :busqueda, '%')) or " +
-            "lower(e.nombres) like lower(concat('%', :busqueda, '%')) or " +
-            "lower(e.apellidos) like lower(concat('%', :busqueda, '%'))) " +
-            "order by e.apellidos, e.nombres")
+    @Query("""
+            select e from Estudiante e
+            where e.aula.id = coalesce(:aulaId, e.aula.id)
+            and (cast(:busqueda as String) is null
+                or lower(e.codigoInterno) like lower(concat('%', cast(:busqueda as String), '%'))
+                or lower(e.nombres) like lower(concat('%', cast(:busqueda as String), '%'))
+                or lower(e.apellidos) like lower(concat('%', cast(:busqueda as String), '%')))
+            order by e.apellidos, e.nombres
+            """)
     List<Estudiante> buscar(@Param("aulaId") Long aulaId, @Param("busqueda") String busqueda);
     long countByAulaId(Long aulaId);
     boolean existsByCodigoInternoIgnoreCase(String codigoInterno);

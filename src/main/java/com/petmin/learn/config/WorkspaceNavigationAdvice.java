@@ -11,7 +11,8 @@ public class WorkspaceNavigationAdvice {
     @ModelAttribute("workspace")
     public Navigation workspace(HttpServletRequest request) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        if (path.equals("/")) return new Navigation("inicio", "Inicio");
+        if (path.equals("/admin") || path.equals("/admin/")) return new Navigation("inicio", "Inicio");
+        if (path.startsWith("/admin/")) path = path.substring("/admin".length());
         String[][] sections = {{"contenido", "Cursos y temas"}, {"preguntas", "Banco de preguntas"}, {"paquetes", "Paquetes"},
             {"docentes", "Docentes"}, {"aulas", "Aulas"}, {"estudiantes", "Estudiantes"},
             {"asignaciones", "Asignaciones"}};

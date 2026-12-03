@@ -8,15 +8,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.petmin.learn.service.PreguntaService;
 import com.petmin.learn.service.TemaService;
+import com.petmin.learn.store.AdminSecurityConfig;
+import com.petmin.learn.store.StoreSecurityConfig;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(PreguntaController.class)
-@org.springframework.context.annotation.Import(com.petmin.learn.store.StoreSecurityConfig.class)
+@Import({StoreSecurityConfig.class, AdminSecurityConfig.class})
+@WithMockUser(roles = "ADMIN")
 class PreguntaControllerTest {
 
     @Autowired private MockMvc mockMvc;
@@ -29,7 +34,7 @@ class PreguntaControllerTest {
         when(preguntaService.listarPreguntas(null, null)).thenReturn(List.of());
         when(temaService.listarTemas()).thenReturn(List.of());
 
-        mockMvc.perform(get("/preguntas"))
+        mockMvc.perform(get("/admin/preguntas"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("preguntas/listado"))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("respuestaCorrecta"))));

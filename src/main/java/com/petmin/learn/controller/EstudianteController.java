@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/estudiantes")
+@RequestMapping({"/admin/estudiantes", "/estudiantes"})
 public class EstudianteController {
 
     private final EstudianteService estudianteService;
@@ -41,7 +41,7 @@ public class EstudianteController {
     @GetMapping("/nuevo")
     public String mostrarFormularioNuevo(Model modelo) {
         modelo.addAttribute("estudiante", new EstudianteFormDto());
-        prepararFormulario(modelo, "Registrar estudiante", "/estudiantes/nuevo");
+        prepararFormulario(modelo, "Registrar estudiante", "/admin/estudiantes/nuevo");
         return "estudiantes/formulario";
     }
 
@@ -52,19 +52,19 @@ public class EstudianteController {
             try {
                 estudianteService.crearEstudiante(formulario);
                 avisos.addFlashAttribute("mensajeExito", "Estudiante registrado correctamente.");
-                return "redirect:/estudiantes";
+                return "redirect:/admin/estudiantes";
             } catch (ReglaNegocioException excepcion) {
                 resultado.reject("regla", excepcion.getMessage());
             }
         }
-        prepararFormulario(modelo, "Registrar estudiante", "/estudiantes/nuevo");
+        prepararFormulario(modelo, "Registrar estudiante", "/admin/estudiantes/nuevo");
         return "estudiantes/formulario";
     }
 
     @GetMapping("/{id}/editar")
     public String mostrarFormularioEditar(@PathVariable Long id, Model modelo) {
         modelo.addAttribute("estudiante", estudianteService.obtenerEstudiantePorId(id));
-        prepararFormulario(modelo, "Editar estudiante", "/estudiantes/" + id + "/editar");
+        prepararFormulario(modelo, "Editar estudiante", "/admin/estudiantes/" + id + "/editar");
         return "estudiantes/formulario";
     }
 
@@ -76,12 +76,12 @@ public class EstudianteController {
             try {
                 estudianteService.actualizarEstudiante(id, formulario);
                 avisos.addFlashAttribute("mensajeExito", "Datos del estudiante actualizados.");
-                return "redirect:/estudiantes";
+                return "redirect:/admin/estudiantes";
             } catch (ReglaNegocioException excepcion) {
                 resultado.reject("regla", excepcion.getMessage());
             }
         }
-        prepararFormulario(modelo, "Editar estudiante", "/estudiantes/" + id + "/editar");
+        prepararFormulario(modelo, "Editar estudiante", "/admin/estudiantes/" + id + "/editar");
         return "estudiantes/formulario";
     }
 

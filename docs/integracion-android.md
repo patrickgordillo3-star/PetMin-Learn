@@ -4,7 +4,7 @@ El banco web permite publicar paquetes con preguntas aprobadas. La tienda identi
 
 ## Demo local
 
-La demo está preparada en **http://localhost:8081/tienda**. La administración de paquetes está en **http://localhost:8081/paquetes** y el banco de esta demo en **http://localhost:8081/preguntas**.
+La tienda demo está en **http://localhost:8081/tienda**. La administración de paquetes está en **http://localhost:8081/admin/paquetes** y el banco en **http://localhost:8081/admin/preguntas**. Ambas rutas requieren la cuenta `ADMIN` de la demo descrita en el [README](../README.md#acceso-administrativo).
 
 El perfil `demo` utiliza `petminlearn-demo.mv.db`, separado del PostgreSQL que usa la ejecución principal en el puerto 8080. El banco inicial se carga mediante las migraciones existentes. El catálogo de paquetes de una demo nueva comienza vacío.
 
@@ -18,7 +18,7 @@ El script toma la configuración pública del proyecto Firebase desde el archivo
 
 ## Probar el recorrido
 
-1. En `/paquetes`, escribe el nombre, descripción, precio de referencia y moneda para la prueba. Selecciona al menos cinco preguntas aprobadas y crea el paquete.
+1. En `/admin/paquetes`, selecciona un tema con 150 preguntas aprobadas. Escribe el nombre, descripción, precio de referencia y moneda para crear el paquete de prueba.
 2. En `/tienda`, inicia sesión con **la misma cuenta de Firebase de PetMin Android**. No se envían contraseñas al servidor Learn: el SDK web las tramita con Firebase.
 3. Elige **Comprar en modo de prueba** y después **Simular pago aprobado**. Una simulación rechazada no habilita preguntas.
 4. Instala el APK actualizado. En **Juego → Conectar con PetMin Learn**, elige el tipo de conexión.

@@ -22,12 +22,17 @@ public class InicioController {
         this.preguntaRepository = preguntaRepository;
     }
 
-    @GetMapping("/")
+    @GetMapping({"/admin", "/admin/"})
     public String mostrarInicio(Model modelo) {
         modelo.addAttribute("totalPreguntas", preguntaService.contarPreguntas());
         modelo.addAttribute("preguntasFaciles", preguntaRepository.countByDificultad(NivelDificultad.FACIL));
         modelo.addAttribute("preguntasPendientes", preguntaService.contarPreguntasPendientes());
         modelo.addAttribute("temas", temaService.listarTemas());
         return "inicio";
+    }
+
+    @GetMapping("/admin/login")
+    public String login() {
+        return "admin/login";
     }
 }

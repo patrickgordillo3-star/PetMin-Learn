@@ -20,16 +20,28 @@ docker compose ps
 docker compose logs -f app
 ```
 
-Abre [http://localhost:8080](http://localhost:8080) cuando Spring Boot termine de iniciar. Si el puerto está ocupado, cambia `PETMIN_PORT` en `.env`. La navegación incluye el banco de preguntas (`/preguntas`), docentes (`/docentes`), aulas (`/aulas`), estudiantes (`/estudiantes`) y asignaciones (`/asignaciones`).
+Abre [la tienda de PetMin Learn](http://localhost:8080) cuando Spring Boot termine de iniciar. Si el puerto está ocupado, cambia `PETMIN_PORT` en `.env`.
 
 Compose levanta Spring Boot con Java 21 y PostgreSQL 17 en la misma red. PostgreSQL usa el volumen `postgres_data` y solo es accesible desde la red de Compose. En una base nueva, Spring Boot carga el banco gratuito de 45 preguntas. Para aplicar cambios locales, vuelve a ejecutar `docker compose up --build -d`. `docker compose down` conserva el volumen. `docker compose down -v` elimina la base y sus datos.
 
 Para comprobar HTTP y los registros guardados en PostgreSQL, sal de los logs con Ctrl+C y ejecuta estos comandos. En una instalación nueva deben devolver `200` y `45` respectivamente. Ajusta el puerto, usuario o base en los comandos si cambiaste los valores de `.env`.
 
 ```powershell
-(Invoke-WebRequest -UseBasicParsing http://localhost:8080/preguntas).StatusCode
+(Invoke-WebRequest -UseBasicParsing http://localhost:8080/tienda).StatusCode
 docker compose exec -T db psql -U petminlearn -d petminlearn -Atc "SELECT COUNT(*) FROM preguntas"
 ```
+
+### Acceso administrativo
+
+La tienda abre en `/` y `/tienda`. El rol `ADMIN` permite entrar al panel en `/admin` y gestionar cursos, preguntas, paquetes, docentes, aulas, estudiantes y asignaciones. El formulario está en `/admin/login`. Las cuentas de la tienda siguen iniciando sesión con Firebase.
+
+Para habilitar tu cuenta local, genera un hash BCrypt en PowerShell. El comando te pedirá la contraseña y devolverá una línea con el formato `admin:hash`.
+
+```powershell
+docker run --rm -it httpd:2.4-alpine htpasswd -nBC 12 admin
+```
+
+En `.env`, configura `PETMIN_ADMIN_USERNAME=admin` y `PETMIN_ADMIN_PASSWORD_HASH` con el texto que aparece después de `admin:`, entre comillas simples para que Compose conserve los signos `$`. Ejecuta `docker compose up -d` y abre [el panel administrativo](http://localhost:8080/admin). Para la demo, puedes definir su propia cuenta en `.env.demo`.
 
 ### Conectar DBeaver en Windows
 
@@ -119,7 +131,7 @@ La relación de datos del banco es `Asignatura 1 → N Tema 1 → N Pregunta`. L
 
 El banco gratuito inicial tiene 45 preguntas en nueve temas: conserva las 40 preguntas originales y añade cinco sobre el verbo to be. Cada cuenta recibe una versión estable de esas 45 preguntas; no se consumen al descargar, sino al responder. La entrega completa agrega aritmética en RM y comprensión de textos en RV, junto con los nueve temas de inglés: once paquetes de 150 preguntas. La importación conserva las 45 preguntas originales y el historial existente. La selección de temas sigue una progresión desde saludos, colores y vocabulario hasta verbos y oraciones sencillas. Cada tema mezcla traducción, reconocimiento de palabras, comprensión de frases y ejercicios de completar. Las revisiones pedagógicas usan marcas de migración versionadas: actualizan en su lugar preguntas sin referencias y conservan como rechazadas las versiones antiguas asignadas, creando una fila nueva aprobada para cada revisión. La versión `ingles-basico-revision-pedagogica-v5` ajusta distractores y dificultades; `ingles-basico-redaccion-natural-v6` adapta algunas consignas a primaria; `ingles-basico-vocabulario-directo-v7` uniforma las traducciones de vocabulario con «¿Cómo se dice … en inglés?». Las migraciones no eliminan estudiantes, docentes, aulas, asignaciones ni filas históricas. También se usa versionado seguro al editar desde el banco una pregunta que ya aparece en una asignación.
 
-La interfaz para docentes está en `/docentes`, `/aulas`, `/estudiantes` y `/asignaciones`. Al elegir preguntas se muestra el enunciado en español y las opciones de inglés, sin indicar cuál es correcta. La integración Android incorpora una API protegida por Firebase y una tienda de paquetes en modo de prueba. Las asignaciones de estudiantes siguen sin registrar respuestas ni resultados académicos. La alimentación física funciona fuera del alcance de este módulo; no se altera ni depende de estas asignaciones. El perfil local escucha solo en `127.0.0.1`. Para publicar con HTTPS y administración protegida, usa el [perfil de servidor](docs/publicacion-servidor.md); no expongas el perfil local directamente.
+La gestión educativa está en `/admin/docentes`, `/admin/aulas`, `/admin/estudiantes` y `/admin/asignaciones`. Al elegir preguntas se muestra el enunciado en español y las opciones de inglés, sin indicar cuál es correcta. La integración Android incorpora una API protegida por Firebase y una tienda de paquetes en modo de prueba. Las asignaciones de estudiantes siguen sin registrar respuestas ni resultados académicos. La alimentación física funciona fuera del alcance de este módulo; no se altera ni depende de estas asignaciones. El perfil local escucha solo en `127.0.0.1`. Para publicar con HTTPS y administración protegida, usa el [perfil de servidor](docs/publicacion-servidor.md); no expongas el perfil local directamente.
 
 Las relaciones nuevas se agregan mediante el esquema JPA con `ddl-auto=update`. Para la tienda y la API Android, consulta [la guía de integración](docs/integracion-android.md). El perfil demo usa el puerto 8081 y una base H2 de prueba independiente; el checkout no cobra dinero. El registro de respuestas académicas sigue fuera de esta integración. No se implementan Ollama, horarios, alimentación ni comunicación con el ESP32 en esta etapa.
 
@@ -128,7 +140,7 @@ Las preguntas agregadas manualmente se guardan como `MANUAL` y `APROBADA`. Las 4
 
 ## Tienda y juego Android (demo)
 
-Para la demo con PostgreSQL, sigue [Demo separada en Windows](#demo-separada-en-windows). Crea un paquete en [el panel de paquetes](http://localhost:8081/paquetes) y usa [la tienda](http://localhost:8081/tienda) con la misma cuenta de Firebase de la app. Las compras son simuladas. La [guía de integración](docs/integracion-android.md) incluye el comando anterior para ejecutar la demo H2 sin Docker.
+Para la demo con PostgreSQL, sigue [Demo separada en Windows](#demo-separada-en-windows). Crea un paquete en [el panel de paquetes](http://localhost:8081/admin/paquetes) con la cuenta administrativa de la demo y usa [la tienda](http://localhost:8081/tienda) con la misma cuenta de Firebase de la app. Las compras son simuladas. La [guía de integración](docs/integracion-android.md) incluye el comando anterior para ejecutar la demo H2 sin Docker.
 
 
 Consulta [cursos, paquetes de 150 preguntas y banco gratuito de 45](docs/marketplace.md) para el flujo, las pruebas y la publicación del marketplace.

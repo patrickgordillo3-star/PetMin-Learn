@@ -47,11 +47,13 @@ class StoreIntegrationTest {
   assertThrows(org.springframework.web.server.ResponseStatusException.class,()->disabled.quiz("test-owner"));
   assertThrows(org.springframework.web.server.ResponseStatusException.class,()->disabled.confirm("test-owner",order.id(),true));
  }
- @Test void catalogDoesNotExposeAnswersAndAdminIsLocalOnly()throws Exception{
+ @Test void catalogDoesNotExposeAnswersAndAdminRequiresItsRole()throws Exception{
   pack();mvc.perform(get("/api/v1/public/catalog")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("correctAnswer"))));
-  mvc.perform(get("/paquetes").with(r->{r.setRemoteAddr("203.0.113.7");return r;})).andExpect(status().isForbidden());
-  mvc.perform(post("/paquetes")).andExpect(status().isForbidden());
-  mvc.perform(get("/paquetes")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("_csrf")));
+  mvc.perform(get("/admin/paquetes")).andExpect(status().is3xxRedirection());
+  mvc.perform(get("/admin/paquetes").with(user("customer").roles("USER"))).andExpect(status().isForbidden());
+  mvc.perform(get("/paquetes").with(user("customer").roles("USER"))).andExpect(status().isForbidden());
+  mvc.perform(post("/admin/paquetes").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
+  mvc.perform(get("/admin/paquetes").with(user("admin").roles("ADMIN"))).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("_csrf")));
  }
  @Test void snapshotsPreserveContentAfterTheBankChanges(){
   Long id=pack();var order=store.checkout("test-owner",new StoreModels.Checkout(id,UUID.randomUUID()));store.confirm("test-owner",order.id(),true);

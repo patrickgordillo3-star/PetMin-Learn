@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.web.servlet.MockMvc;
@@ -93,10 +94,10 @@ class MobileGameIntegrationTest {
   var q=new Pregunta(t,"Prueba aislada","A","B","C","D",OpcionPregunta.A,"Explicación",NivelDificultad.FACIL,OrigenPregunta.MANUAL,EstadoPregunta.APROBADA);
   assertThrows(IllegalArgumentException.class,()->q.asignarSubtema(subtopics.findByTemaIdAndNombreIgnoreCase(other.getId(),"General").orElseThrow()));
  }
- @Test void newAdminPagesRenderWithProtectedForms()throws Exception{
-  mvc.perform(get("/contenido")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("150"))).andExpect(content().string(org.hamcrest.Matchers.containsString("_csrf")));
-  mvc.perform(post("/contenido/cursos").param("name","Curso bloqueado")).andExpect(status().isForbidden());
-  mvc.perform(get("/paquetes")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("150")));
+ @Test @WithMockUser(roles = "ADMIN") void newAdminPagesRenderWithProtectedForms()throws Exception{
+  mvc.perform(get("/admin/contenido")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("150"))).andExpect(content().string(org.hamcrest.Matchers.containsString("_csrf")));
+  mvc.perform(post("/admin/contenido/cursos").param("name","Curso bloqueado")).andExpect(status().isForbidden());
+  mvc.perform(get("/admin/paquetes")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("150")));
  }
  @Test @Transactional(propagation=org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
  void concurrentDevicesShareTheSameQuizAndConsumeOnlyOnce()throws Exception{

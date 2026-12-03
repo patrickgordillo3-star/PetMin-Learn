@@ -2,7 +2,7 @@
 
 El perfil `server` permite desplegar Learn detrás de un proxy HTTPS local. El perfil local continúa reservado a localhost; no publicar `demo` directamente. El sitio público mantiene la API protegida por tokens Firebase y los paquetes por propietario.
 
-Variables obligatorias: `PETMIN_ADMIN_USERNAME` (3-40 letras/números/punto/guion) y `PETMIN_ADMIN_PASSWORD_HASH` (BCrypt). La cuenta administrativa usa HTTP Basic sobre HTTPS para el banco y los formularios; se conserva CSRF. El perfil público no autoriza por IP loopback, porque las peticiones de Nginx también llegan desde esa IP.
+Configura `PETMIN_ADMIN_USERNAME` (3 a 40 letras, números, puntos, guiones o guiones bajos) y `PETMIN_ADMIN_PASSWORD_HASH` (BCrypt). El panel requiere el rol `ADMIN` y usa el formulario de `/admin/login` sobre HTTPS. Los clientes existentes también pueden usar HTTP Basic sobre HTTPS. Los formularios conservan la protección CSRF. La tienda pública abre en `/` y `/tienda`.
 
 `PETMIN_FIREBASE_API_KEY` contiene la configuración pública del SDK web. `PETMIN_STORE_DEMO_ENABLED=true` habilita exclusivamente el checkout simulado existente; su valor por defecto es false. No se aceptan claves privadas de una cuenta de servicio.
 

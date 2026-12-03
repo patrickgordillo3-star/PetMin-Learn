@@ -22,7 +22,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      SPRING_PROFILES_ACTIVE: ${PETMIN_PROFILES:-docker-local}
+      SPRING_PROFILES_ACTIVE: ${PETMIN_PROFILES:-}
       SERVER_ADDRESS: 0.0.0.0
       SERVER_PORT: 8080
       PETMIN_DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-petminlearn}

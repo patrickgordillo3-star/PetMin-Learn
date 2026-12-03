@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
+@WithMockUser(roles = "ADMIN")
 class ModulosEducativosMvcTest {
 
     @Autowired private MockMvc mvc;
@@ -68,7 +70,7 @@ class ModulosEducativosMvcTest {
                         .param("cantidadPreguntas", "1")
                         .param("modoSeleccion", "AUTOMATICA"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("/asignaciones/*"))
+                .andExpect(redirectedUrlPattern("/admin/asignaciones/*"))
                 .andReturn();
         String urlDetalle = resultadoAsignacion.getResponse().getRedirectedUrl();
 

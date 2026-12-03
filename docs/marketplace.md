@@ -3,7 +3,7 @@
 ## Comportamiento implementado
 
 - Jerarquía **curso → tema → subtema → pregunta**. Se conserva Inglés Básico y se incorporan RM y RV para organizar contenido nuevo.
-- Administración en `/contenido`, con creación de cursos, temas y subtemas y avance real de cada tema hacia 150 preguntas aprobadas.
+- Administración en `/admin/contenido`, con creación de cursos, temas y subtemas y avance real de cada tema hacia 150 preguntas aprobadas.
 - Los paquetes nuevos corresponden a un solo tema y necesitan exactamente **150 preguntas aprobadas**, asignadas a sus subtemas. Los paquetes anteriores y sus compras se conservan.
 - La primera conexión de cada cuenta prepara una versión estable de **45 preguntas gratuitas**. El banco inicial conserva las 40 preguntas existentes y agrega cinco sobre el verbo to be. No se rellenan paquetes con preguntas ficticias.
 - Cada pregunta tiene cuatro alternativas distintas y una respuesta correcta. Se mezclan las alternativas al preparar un reto con `SecureRandom`: la posición correcta se elige entre las tres diferentes de la anterior, sin recorrer un ciclo fijo. Los distractores también se mezclan.

@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/aulas")
+@RequestMapping({"/admin/aulas", "/aulas"})
 public class AulaController {
 
     private final AulaService aulaService;
@@ -36,7 +36,7 @@ public class AulaController {
     @GetMapping("/nueva")
     public String mostrarFormularioNuevo(Model modelo) {
         modelo.addAttribute("aula", new AulaFormDto());
-        prepararFormulario(modelo, "Crear aula", "/aulas/nueva");
+        prepararFormulario(modelo, "Crear aula", "/admin/aulas/nueva");
         return "aulas/formulario";
     }
 
@@ -47,19 +47,19 @@ public class AulaController {
             try {
                 aulaService.crearAula(formulario);
                 avisos.addFlashAttribute("mensajeExito", "Aula creada correctamente.");
-                return "redirect:/aulas";
+                return "redirect:/admin/aulas";
             } catch (ReglaNegocioException excepcion) {
                 resultado.reject("regla", excepcion.getMessage());
             }
         }
-        prepararFormulario(modelo, "Crear aula", "/aulas/nueva");
+        prepararFormulario(modelo, "Crear aula", "/admin/aulas/nueva");
         return "aulas/formulario";
     }
 
     @GetMapping("/{id}/editar")
     public String mostrarFormularioEditar(@PathVariable Long id, Model modelo) {
         modelo.addAttribute("aula", aulaService.obtenerAulaPorId(id));
-        prepararFormulario(modelo, "Editar aula", "/aulas/" + id + "/editar");
+        prepararFormulario(modelo, "Editar aula", "/admin/aulas/" + id + "/editar");
         return "aulas/formulario";
     }
 
@@ -70,12 +70,12 @@ public class AulaController {
             try {
                 aulaService.actualizarAula(id, formulario);
                 avisos.addFlashAttribute("mensajeExito", "Aula actualizada correctamente.");
-                return "redirect:/aulas";
+                return "redirect:/admin/aulas";
             } catch (ReglaNegocioException excepcion) {
                 resultado.reject("regla", excepcion.getMessage());
             }
         }
-        prepararFormulario(modelo, "Editar aula", "/aulas/" + id + "/editar");
+        prepararFormulario(modelo, "Editar aula", "/admin/aulas/" + id + "/editar");
         return "aulas/formulario";
     }
 

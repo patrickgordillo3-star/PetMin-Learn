@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/docentes")
+@RequestMapping({"/admin/docentes", "/docentes"})
 public class DocenteController {
 
     private final DocenteService docenteService;
@@ -33,7 +33,7 @@ public class DocenteController {
     @GetMapping("/nuevo")
     public String mostrarFormularioNuevo(Model modelo) {
         modelo.addAttribute("docente", new DocenteFormDto());
-        prepararFormulario(modelo, "Registrar docente", "/docentes/nuevo");
+        prepararFormulario(modelo, "Registrar docente", "/admin/docentes/nuevo");
         return "docentes/formulario";
     }
 
@@ -44,19 +44,19 @@ public class DocenteController {
             try {
                 docenteService.crearDocente(formulario);
                 avisos.addFlashAttribute("mensajeExito", "Docente registrado correctamente.");
-                return "redirect:/docentes";
+                return "redirect:/admin/docentes";
             } catch (ReglaNegocioException excepcion) {
                 resultado.reject("regla", excepcion.getMessage());
             }
         }
-        prepararFormulario(modelo, "Registrar docente", "/docentes/nuevo");
+        prepararFormulario(modelo, "Registrar docente", "/admin/docentes/nuevo");
         return "docentes/formulario";
     }
 
     @GetMapping("/{id}/editar")
     public String mostrarFormularioEditar(@PathVariable Long id, Model modelo) {
         modelo.addAttribute("docente", docenteService.obtenerDocentePorId(id));
-        prepararFormulario(modelo, "Editar docente", "/docentes/" + id + "/editar");
+        prepararFormulario(modelo, "Editar docente", "/admin/docentes/" + id + "/editar");
         return "docentes/formulario";
     }
 
@@ -67,12 +67,12 @@ public class DocenteController {
             try {
                 docenteService.actualizarDocente(id, formulario);
                 avisos.addFlashAttribute("mensajeExito", "Datos del docente actualizados.");
-                return "redirect:/docentes";
+                return "redirect:/admin/docentes";
             } catch (ReglaNegocioException excepcion) {
                 resultado.reject("regla", excepcion.getMessage());
             }
         }
-        prepararFormulario(modelo, "Editar docente", "/docentes/" + id + "/editar");
+        prepararFormulario(modelo, "Editar docente", "/admin/docentes/" + id + "/editar");
         return "docentes/formulario";
     }
 

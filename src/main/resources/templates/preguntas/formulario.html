@@ -9,7 +9,7 @@
 <body>
 <div th:replace="~{fragments/nav :: navbar}"></div>
 <main id="main-content" class="page-shell form-shell">
-    <a class="back-link" th:href="@{/preguntas}">← Volver al banco</a>
+    <a class="back-link" th:href="@{/admin/preguntas}">← Volver al banco</a>
     <section class="page-title-row form-title"><div><p class="eyebrow">BANCO DE PREGUNTAS</p><h1 th:text="${tituloFormulario}">Crear pregunta</h1><p class="muted">Completa el contenido y define la alternativa correcta para uso docente.</p></div></section>
     <form class="editor-card" th:object="${pregunta}" th:action="${accionFormulario}" method="post">
         <div class="validation-summary" th:if="${#fields.hasErrors('*')}">
@@ -44,7 +44,7 @@
                 <small class="field-error" th:if="${#fields.hasErrors('explicacion')}" th:errors="*{explicacion}"></small>
             </label>
         </div>
-        <div class="form-actions"><a class="button button-quiet" th:href="@{/preguntas}">Cancelar</a><button class="button button-primary" type="submit">Guardar pregunta</button></div>
+        <div class="form-actions"><a class="button button-quiet" th:href="@{/admin/preguntas}">Cancelar</a><button class="button button-primary" type="submit">Guardar pregunta</button></div>
     </form>
     <footer class="page-footer"><span>PetMin Learn</span><span>Los campos con * son obligatorios.</span></footer>
 </main>

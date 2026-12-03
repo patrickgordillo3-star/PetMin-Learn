@@ -4,7 +4,6 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.core.annotation.Order;
-import org.springframework.core.env.Environment;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -33,13 +32,5 @@ public class StoreSecurityConfig {
   return http.securityMatcher("/api/**").csrf(c->c.disable()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
    .authorizeHttpRequests(a->a.requestMatchers("/api/v1/public/**").permitAll().anyRequest().authenticated())
    .oauth2ResourceServer(o->o.jwt(j->{})).build();
- }
- @Bean @Order(2) @Profile("!server") SecurityFilterChain web(HttpSecurity http, Environment environment)throws Exception{
-  // Docker's proxy can present a bridge address for a connection to the loopback-only host port.
-  boolean dockerLocal = environment.matchesProfiles("docker-local");
-  return http.authorizeHttpRequests(a->a.requestMatchers("/tienda","/shop/**","/css/**","/error").permitAll()
-   .anyRequest().access((authentication,context)->new org.springframework.security.authorization.AuthorizationDecision(
-    dockerLocal||"127.0.0.1".equals(context.getRequest().getRemoteAddr())||"::1".equals(context.getRequest().getRemoteAddr())||"0:0:0:0:0:0:0:1".equals(context.getRequest().getRemoteAddr()))))
-   .build();
  }
 }

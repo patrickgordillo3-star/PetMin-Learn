@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/preguntas")
+@RequestMapping({"/admin/preguntas", "/preguntas"})
 public class PreguntaController {
 
     private final PreguntaService preguntaService;
@@ -50,7 +50,7 @@ public class PreguntaController {
     @GetMapping("/nueva")
     public String mostrarFormularioNuevo(Model modelo) {
         modelo.addAttribute("pregunta", new PreguntaFormDto());
-        prepararFormulario(modelo, "Crear pregunta", "/preguntas/nueva");
+        prepararFormulario(modelo, "Crear pregunta", "/admin/preguntas/nueva");
         return "preguntas/formulario";
     }
 
@@ -66,19 +66,19 @@ public class PreguntaController {
             }
         }
         if (resultado.hasErrors()) {
-            prepararFormulario(modelo, "Crear pregunta", "/preguntas/nueva");
+            prepararFormulario(modelo, "Crear pregunta", "/admin/preguntas/nueva");
             return "preguntas/formulario";
         }
         preguntaService.crearPregunta(formulario);
         avisos.addFlashAttribute("mensajeExito", "Pregunta creada y guardada en el banco.");
-        return "redirect:/preguntas";
+        return "redirect:/admin/preguntas";
     }
 
     @GetMapping("/{id}/editar")
     public String mostrarFormularioEditar(@PathVariable Long id, Model modelo) {
         modelo.addAttribute("pregunta", preguntaService.obtenerFormularioPorId(id));
         modelo.addAttribute("preguntaId", id);
-        prepararFormulario(modelo, "Editar pregunta", "/preguntas/" + id + "/editar");
+        prepararFormulario(modelo, "Editar pregunta", "/admin/preguntas/" + id + "/editar");
         return "preguntas/formulario";
     }
 
@@ -96,12 +96,12 @@ public class PreguntaController {
         }
         if (resultado.hasErrors()) {
             modelo.addAttribute("preguntaId", id);
-            prepararFormulario(modelo, "Editar pregunta", "/preguntas/" + id + "/editar");
+            prepararFormulario(modelo, "Editar pregunta", "/admin/preguntas/" + id + "/editar");
             return "preguntas/formulario";
         }
         preguntaService.actualizarPregunta(id, formulario);
         avisos.addFlashAttribute("mensajeExito", "Cambios guardados correctamente.");
-        return "redirect:/preguntas";
+        return "redirect:/admin/preguntas";
     }
 
     @PostMapping("/{id}/eliminar")
@@ -112,7 +112,7 @@ public class PreguntaController {
         } catch (ReglaNegocioException excepcion) {
             avisos.addFlashAttribute("mensajeError", excepcion.getMessage());
         }
-        return "redirect:/preguntas";
+        return "redirect:/admin/preguntas";
     }
 
     private void prepararFormulario(Model modelo, String titulo, String accion) {
