@@ -49,7 +49,7 @@ class CompleteCatalogTest {
  @Test void everySourceEntryHasOneCorrectAlternativeAndArithmeticIsRecomputedIndependently()throws Exception{
   var definitions=importer.definitions();assertEquals(1650,definitions.size());
   for(var q:definitions){
-   CompleteCatalogImporter.validate(q);assertEquals(1,q.options().stream().filter(q.answer()::equals).count());
+   CatalogPublisher.validate(q);assertEquals(1,q.options().stream().filter(q.answer()::equals).count());
    if(Set.of("addition","subtraction","multiplication","division").contains(q.skill())){
     int a=q.evidence().get("a").asInt(),b=q.evidence().get("b").asInt();
     int expected=switch(q.skill()){case "addition"->Math.addExact(a,b);case "subtraction"->Math.subtractExact(a,b);case "multiplication"->java.util.stream.IntStream.range(0,b).map(i->a).sum();default->{assertEquals(0,Math.floorMod(a,b));yield Math.floorDiv(a,b);}};

@@ -6,3 +6,6 @@
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 .mobile-logo{display:none}.dialog-close{width:44px;height:44px}@media(max-width:880px){.mobile-logo{display:block;width:50px;height:42px;object-fit:contain}}@media(max-width:600px){.filter-row button{min-height:44px}}
+
+.pets .course-mark{background:#dff4e9;color:#266b54}
+.pets .pack-cover{background:linear-gradient(120deg,#e0f5ea,#fff4da);color:#266b54}

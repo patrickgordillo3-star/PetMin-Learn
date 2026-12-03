@@ -140,6 +140,10 @@ Las preguntas agregadas manualmente se guardan como `MANUAL` y `APROBADA`. Las 4
 
 ## Tienda y juego Android (demo)
 
+El curso **Cuidado de las mascotas** aparece en **Explorar cursos** con un paquete de 150 preguntas para niños de 6 a 12 años. Al iniciar, Spring Boot publica el paquete una sola vez con un precio de referencia de S/ 10.00. Puedes elegir otro precio con `PETMIN_CATALOG_PETS_DEMO_PRICE` antes de la primera publicación o desactivar la carga con `PETMIN_CATALOG_PETS_ENABLED=false`. El catálogo se puede consultar sin una cuenta de Firebase.
+
+El paquete abarca alimentación, higiene, trato respetuoso, juego, señales de alerta y responsabilidad. Los ejercicios sobre accidentes o malestar enseñan cuándo avisar a un adulto. [CDC, cuidados de higiene alrededor de animales](https://www.cdc.gov/healthy-pets/about/) · [AVMA, cuidado responsable](https://ebusiness.avma.org/files/productdownloads/PetOwnershipPPTNotes-English.pdf).
+
 Para la demo con PostgreSQL, sigue [Demo separada en Windows](#demo-separada-en-windows). Crea un paquete en [el panel de paquetes](http://localhost:8081/admin/paquetes) con la cuenta administrativa de la demo y usa [la tienda](http://localhost:8081/tienda) con la misma cuenta de Firebase de la app. Las compras son simuladas. La [guía de integración](docs/integracion-android.md) incluye el comando anterior para ejecutar la demo H2 sin Docker.
 
 

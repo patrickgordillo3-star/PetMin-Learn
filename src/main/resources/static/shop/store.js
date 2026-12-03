@@ -1,13 +1,17 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import { getAuth, setPersistence, browserSessionPersistence, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 const $=id=>document.getElementById(id),all=selector=>[...document.querySelectorAll(selector)];
 const titles={inicio:'Tu próxima aventura empieza aquí',biblioteca:'Mi biblioteca',explorar:'Encuentra algo que te inspire',progreso:'Mira todo lo que has recorrido',cuenta:'Mi cuenta y conexión'};
-let auth,config,packs=[],library=[],progress=null,course='',order=null,detailPack=null,busy=false,revision=0;
+let auth,firebaseAuth,config,packs=[],library=[],progress=null,course='',order=null,detailPack=null,busy=false,revision=0;
 const requests=new Map();
 const text=(tag,value,className)=>{const e=document.createElement(tag);e.textContent=value;if(className)e.className=className;return e;};
 const normalized=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const courseStyle=value=>normalized(value).includes('matematico')?'math':normalized(value).includes('verbal')?'verbal':'english';
-const courseMark=value=>courseStyle(value)==='math'?'123':courseStyle(value)==='verbal'?'Aa':'EN';
+function courseStyle(value){
+ const name=normalized(value);
+ if(name.includes('mascotas'))return 'pets';
+ if(name.includes('matematico'))return 'math';
+ if(name.includes('verbal'))return 'verbal';
+ return 'english';
+}
+const courseMark=value=>({math:'123',verbal:'Aa',pets:'🐾',english:'EN'})[courseStyle(value)];
 const price=pack=>new Intl.NumberFormat('es-PE',{style:'currency',currency:pack.currency}).format(pack.price);
 function notice(value,success=false){$('message').textContent=value;$('message').hidden=!value;$('message').classList.toggle('success',success);}
 function view(name){
@@ -126,11 +130,25 @@ async function confirm(approved){
 }
 $('detail-buy').onclick=()=>detailPack&&buy(detailPack);$('close-detail').onclick=()=>$('pack-detail').close();$('close-checkout').onclick=()=>$('checkout').close();$('approve').onclick=()=>confirm(true);$('decline').onclick=()=>confirm(false);
 $('search').oninput=renderCatalog;$('sort').onchange=renderCatalog;$('history-search').oninput=renderProgress;$('history-filter').onchange=renderProgress;$('retry').onclick=refresh;
-$('shop-login').onsubmit=async event=>{event.preventDefault();if(busy||!auth)return;busy=true;const button=event.target.querySelector('button');button.disabled=true;$('login-error').textContent='';try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);}catch{$('login-error').textContent='No se pudo iniciar sesión. Revisa tus datos y tu conexión.';}finally{$('password').value='';busy=false;button.disabled=false;}};
-$('logout').onclick=async()=>{if(busy)return;await signOut(auth);notice('Sesión cerrada.');view('inicio');};
+$('shop-login').onsubmit=async event=>{event.preventDefault();if(busy||!auth)return;busy=true;const button=event.target.querySelector('button');button.disabled=true;$('login-error').textContent='';try{await firebaseAuth.signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);}catch{$('login-error').textContent='No se pudo iniciar sesión. Revisa tus datos y tu conexión.';}finally{$('password').value='';busy=false;button.disabled=false;}};
+$('logout').onclick=async()=>{if(busy||!auth)return;await firebaseAuth.signOut(auth);notice('Sesión cerrada.');view('inicio');};
 view(location.hash.slice(1));renderAccount();
+const loginButton=$('shop-login').querySelector('button');
+loginButton.disabled=true;
+void refresh();
 try{
- config=await api('/api/v1/public/config');await refresh();
- if(!config.apiKey){$('shop-login').querySelector('button').disabled=true;$('login-error').textContent='El inicio de sesión no está habilitado en esta vista. El catálogo se puede explorar.';}
- else{auth=getAuth(initializeApp({apiKey:config.apiKey,projectId:config.projectId,authDomain:config.authDomain}));await setPersistence(auth,browserSessionPersistence);onAuthStateChanged(auth,async()=>{revision++;clearPrivate();renderAccount();renderCatalog();await refresh();});}
-}catch(e){notice('No se pudo cargar el panel. Comprueba tu conexión y vuelve a intentarlo.');$('retry').hidden=false;}
+ config=await api('/api/v1/public/config');
+ if(config.apiKey){
+  const [{initializeApp},authModule]=await Promise.all([
+   import('https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js'),
+   import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js')
+  ]);
+  firebaseAuth=authModule;
+  auth=firebaseAuth.getAuth(initializeApp({apiKey:config.apiKey,projectId:config.projectId,authDomain:config.authDomain}));
+  await firebaseAuth.setPersistence(auth,firebaseAuth.browserSessionPersistence);
+  firebaseAuth.onAuthStateChanged(auth,async()=>{revision++;clearPrivate();renderAccount();renderCatalog();await refresh();});
+  loginButton.disabled=false;
+ }else{
+  $('login-error').textContent='El inicio de sesión no está habilitado en esta vista. El catálogo se puede explorar.';
+ }
+}catch(e){$('login-error').textContent='No se pudo preparar el inicio de sesión. Vuelve a cargar para intentarlo.';}
