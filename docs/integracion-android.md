@@ -6,7 +6,7 @@ El banco web permite publicar paquetes con preguntas aprobadas. La tienda identi
 
 La demo está preparada en **http://localhost:8081/tienda**. La administración de paquetes está en **http://localhost:8081/paquetes** y el banco de esta demo en **http://localhost:8081/preguntas**.
 
-El perfil `demo` utiliza `petminlearn-demo.mv.db`, separado de `petminlearn.mv.db`. La ejecución que ya ocupa 8080 y su base no se modificaron. El banco inicial se carga mediante las migraciones existentes; no se crean paquetes con nombres o precios inventados ni compras ficticias atribuidas a usuarios reales. El catálogo comienza vacío.
+El perfil `demo` utiliza `petminlearn-demo.mv.db`, separado del PostgreSQL que usa la ejecución principal en el puerto 8080. El banco inicial se carga mediante las migraciones existentes. El catálogo de paquetes de una demo nueva comienza vacío.
 
 Para iniciar la demo cuando no esté ejecutándose, abre PowerShell en PetMin-Learn:
 

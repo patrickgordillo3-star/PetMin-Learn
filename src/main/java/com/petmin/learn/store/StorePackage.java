@@ -8,7 +8,8 @@ public class StorePackage {
  @Column(nullable=false,length=1000) private String description;
  @Column(nullable=false,precision=12,scale=2) private BigDecimal price;
  @Column(nullable=false,length=3) private String currency;
- @Lob @Column(nullable=false) private String questionsJson;
+ @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.LONG32VARCHAR)
+ @Column(nullable=false) private String questionsJson;
  @Column(nullable=false) private int questionCount;
  @Column(length=120) private String course;
  @Column(length=120) private String topic;

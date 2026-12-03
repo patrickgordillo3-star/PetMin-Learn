@@ -11,12 +11,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.*;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.annotation.Order;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Explicit, versioned import. Never replaces a purchased snapshot or user-authored question. */
 @Component @Order(20)
+@Profile("!migrate-h2")
 @ConditionalOnProperty(name="petmin.catalog.import-enabled",havingValue="true")
 public class CompleteCatalogImporter implements ApplicationRunner {
  public static final String VERSION="complete-catalog-v1";

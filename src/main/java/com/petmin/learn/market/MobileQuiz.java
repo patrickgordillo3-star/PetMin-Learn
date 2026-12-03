@@ -6,7 +6,8 @@ public class MobileQuiz {
  @Id @Column(length=36) String id;
  @Column(nullable=false,length=128) String uid;
  @Column(nullable=false,length=180) String scope;
- @Lob @Column(nullable=false) String questionsJson;
+ @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.LONG32VARCHAR)
+ @Column(nullable=false) String questionsJson;
  int correctMask;
  boolean closed;
  @Column(nullable=false,columnDefinition="boolean default false") boolean rewardClaimed;

@@ -4,10 +4,12 @@ import com.petmin.learn.repository.*;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.boot.*;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 @Component @Order(10)
+@Profile("!migrate-h2")
 public class MarketplaceBootstrap implements ApplicationRunner {
  private final AsignaturaRepository courses;private final TemaRepository topics;private final SubtemaRepository subtopics;private final PreguntaRepository questions;private final MarcaInicializacionRepository markers;
  public MarketplaceBootstrap(AsignaturaRepository c,TemaRepository t,SubtemaRepository s,PreguntaRepository q,MarcaInicializacionRepository m){courses=c;topics=t;subtopics=s;questions=q;markers=m;}
