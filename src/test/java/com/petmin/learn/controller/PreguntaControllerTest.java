@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.petmin.learn.service.PreguntaService;
 import com.petmin.learn.service.TemaService;
 import com.petmin.learn.store.AdminSecurityConfig;
+import com.petmin.learn.store.AdminUserRepository;
 import com.petmin.learn.store.StoreSecurityConfig;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,7 @@ class PreguntaControllerTest {
     @Autowired private MockMvc mockMvc;
     @MockitoBean private PreguntaService preguntaService;
     @MockitoBean private TemaService temaService;
+    @MockitoBean private AdminUserRepository adminUsers;
     @MockitoBean private com.petmin.learn.market.SubtemaRepository subtemas;
 
     @Test

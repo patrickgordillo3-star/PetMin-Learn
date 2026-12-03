@@ -41,7 +41,9 @@ Para habilitar tu cuenta local, genera un hash BCrypt en PowerShell. El comando 
 docker run --rm -it httpd:2.4-alpine htpasswd -nBC 12 admin
 ```
 
-En `.env`, configura `PETMIN_ADMIN_USERNAME=admin` y `PETMIN_ADMIN_PASSWORD_HASH` con el texto que aparece después de `admin:`, entre comillas simples para que Compose conserve los signos `$`. Ejecuta `docker compose up -d` y abre [el panel administrativo](http://localhost:8080/admin). Para la demo, puedes definir su propia cuenta en `.env.demo`.
+En `.env`, configura `PETMIN_ADMIN_USERNAME=admin` y `PETMIN_ADMIN_PASSWORD_HASH` con el texto que aparece después de `admin:`, entre comillas simples para que Compose conserve los signos `$`. Ejecuta `docker compose up --build -d`. La aplicación guarda el usuario, hash BCrypt y rol en `public.admin_users` la primera vez. Un arranque posterior conserva la cuenta de la base. Una vez creada, puedes quitar ambas variables de `.env` y abrir [el panel administrativo](http://localhost:8080/admin). Para la demo, puedes crear su propia cuenta usando `.env.demo`.
+
+El panel web usa sesión. Para un cliente de la API, envía un JSON con `username` y `password` a `POST /api/v1/admin/auth/token`. Usa el `accessToken` de la respuesta como `Authorization: Bearer <token>` en `GET /api/v1/admin/me` o `GET /api/v1/admin/paquetes`. El JWT administrativo dura 15 minutos. Configura `PETMIN_ADMIN_JWT_SECRET` con al menos 32 bytes aleatorios en Base64 para conservar los tokens vigentes tras un reinicio. Si se deja vacío, la aplicación genera una clave nueva por arranque.
 
 ### Conectar DBeaver en Windows
 

@@ -2,7 +2,9 @@
 
 El perfil `server` permite desplegar Learn detrás de un proxy HTTPS local. El perfil local continúa reservado a localhost; no publicar `demo` directamente. El sitio público mantiene la API protegida por tokens Firebase y los paquetes por propietario.
 
-Configura `PETMIN_ADMIN_USERNAME` (3 a 40 letras, números, puntos, guiones o guiones bajos) y `PETMIN_ADMIN_PASSWORD_HASH` (BCrypt). El panel requiere el rol `ADMIN` y usa el formulario de `/admin/login` sobre HTTPS. Los clientes existentes también pueden usar HTTP Basic sobre HTTPS. Los formularios conservan la protección CSRF. La tienda pública abre en `/` y `/tienda`.
+Para crear la primera cuenta del servidor, configura `PETMIN_ADMIN_USERNAME` (3 a 40 letras, números, puntos, guiones o guiones bajos) y `PETMIN_ADMIN_PASSWORD_HASH` (BCrypt). El perfil `server` requiere una cuenta activa con rol `ADMIN` en PostgreSQL. El panel usa el formulario de `/admin/login` sobre HTTPS y conserva la protección CSRF. Los clientes existentes también pueden usar HTTP Basic sobre HTTPS. La tienda pública abre en `/` y `/tienda`.
+
+La API administrativa utiliza JWT por separado de Firebase. Define `PETMIN_ADMIN_JWT_SECRET` si necesitas que los tokens duren sus 15 minutos aun cuando el contenedor se reinicie.
 
 `PETMIN_FIREBASE_API_KEY` contiene la configuración pública del SDK web. `PETMIN_STORE_DEMO_ENABLED=true` habilita exclusivamente el checkout simulado existente; su valor por defecto es false. No se aceptan claves privadas de una cuenta de servicio.
 

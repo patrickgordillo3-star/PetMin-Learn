@@ -1,17 +1,16 @@
 package com.petmin.learn.store;
 
 import jakarta.servlet.DispatcherType;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
-import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.core.userdetails.*;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.logout.SimpleUrlLogoutSuccessHandler;
@@ -42,18 +41,10 @@ public class AdminSecurityConfig {
     }
 
     @Bean
-    UserDetailsService administrativeUsers(
-            @Value("${petmin.admin.username}") String username,
-            @Value("${petmin.admin.password-hash}") String passwordHash,
-            Environment environment) {
-        if (username.isBlank() && passwordHash.isBlank() && !environment.matchesProfiles("server")) {
-            return new InMemoryUserDetailsManager();
-        }
-        if (!username.matches("[A-Za-z0-9_.-]{3,40}") ||
-                !passwordHash.matches("\\$2[aby]\\$[0-9]{2}\\$.{53}")) {
-            throw new IllegalArgumentException("Configura usuario administrativo y hash BCrypt válidos.");
-        }
-        return new InMemoryUserDetailsManager(User.withUsername(username)
-                .password(passwordHash).roles("ADMIN").build());
+    UserDetailsService administrativeUsers(AdminUserRepository users) {
+        return username -> users.findByUsernameIgnoreCase(username)
+                .map(user -> User.withUsername(user.username()).password(user.passwordHash())
+                        .roles(user.role()).disabled(!user.enabled()).build())
+                .orElseThrow(() -> new UsernameNotFoundException("Cuenta administrativa no encontrada."));
     }
 }
