@@ -7,6 +7,7 @@ import java.math.*;
 import java.security.SecureRandom;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -52,28 +53,39 @@ public class StoreService {
   var pack=packages.lockById(request.packageId()).orElseThrow(()->new ResponseStatusException(NOT_FOUND,"Paquete no encontrado."));
   var existing=orders.findByFirebaseUidAndRequestId(uid,request.requestId().toString());
   if(existing.isPresent()){
-   if(!existing.get().getPack().getId().equals(request.packageId()))throw new ResponseStatusException(CONFLICT,"El identificador ya corresponde a otro paquete.");
+   if(!"DEMO".equals(existing.get().getMode())||!existing.get().getPack().getId().equals(request.packageId()))throw new ResponseStatusException(CONFLICT,"El identificador ya corresponde a otra compra.");
    return StoreModels.order(existing.get());
   }
-  if(orders.findByFirebaseUidAndStatusAndModeOrderByCreatedAtDesc(uid,"APPROVED","DEMO").stream().anyMatch(o->o.getPack().getId().equals(pack.getId())))throw new ResponseStatusException(CONFLICT,"Este paquete ya está habilitado para tu cuenta.");
-  return StoreModels.order(orders.save(new PurchaseOrder(UUID.randomUUID().toString(),uid,request.requestId().toString(),pack)));
+  if(approvedPackages(uid).stream().anyMatch(p->p.getId().equals(pack.getId())))throw new ResponseStatusException(CONFLICT,"Este paquete ya está habilitado para tu cuenta.");
+  return StoreModels.order(orders.findFirstByFirebaseUidAndPackIdAndModeAndStatusOrderByCreatedAtDesc(uid,pack.getId(),"DEMO","PENDING")
+   .orElseGet(()->orders.save(new PurchaseOrder(UUID.randomUUID().toString(),uid,request.requestId().toString(),pack))));
  }
- @Transactional public StoreModels.Order confirm(String uid,String id,boolean approved){
+ @Transactional public StoreModels.Order reviewDemo(String reviewer,String id,boolean approved){
   requireDemo();
-  var order=orders.lockOwned(id,uid).orElseThrow(()->new ResponseStatusException(NOT_FOUND,"Orden no encontrada."));
-  order.confirmDemo(approved);
+  Long packId=orders.findDemoPackageId(id).orElseThrow(()->new ResponseStatusException(NOT_FOUND,"Orden de simulación no encontrada."));
+  packages.lockById(packId).orElseThrow(()->new ResponseStatusException(NOT_FOUND,"Paquete no encontrado."));
+  var order=orders.lockDemoOrder(id).orElseThrow(()->new ResponseStatusException(NOT_FOUND,"Orden de simulación no encontrada."));
+  if(approved&&"PENDING".equals(order.getStatus())&&orders.existsByFirebaseUidAndPackIdAndStatusAndIdNot(order.getFirebaseUid(),packId,"APPROVED",id))
+   throw new ResponseStatusException(CONFLICT,"El cliente ya tiene este paquete habilitado.");
+  order.reviewDemo(reviewer,approved);
   return StoreModels.order(order);
  }
+ public List<StoreModels.Order> demoOrders(String uid){
+  return orders.findByFirebaseUidAndModeOrderByCreatedAtDesc(uid,"DEMO",PageRequest.of(0,50)).stream()
+    .map(StoreModels::order).toList();
+ }
  public List<StoreModels.Pack> owned(String uid){
-  if(!demo)return List.of();
-  return orders.findByFirebaseUidAndStatusAndModeOrderByCreatedAtDesc(uid,"APPROVED","DEMO").stream()
-   .map(PurchaseOrder::getPack).distinct().map(StoreModels::pack).toList();
+  return approvedPackages(uid).stream().map(StoreModels::pack).toList();
+ }
+ public List<StorePackage> approvedPackages(String uid){
+  var modes=demo?List.of("DEMO",MercadoPagoCheckout.MODE):List.of(MercadoPagoCheckout.MODE);
+  return orders.findByFirebaseUidAndStatusAndModeInOrderByCreatedAtDesc(uid,"APPROVED",modes).stream()
+   .map(PurchaseOrder::getPack).distinct().toList();
  }
  public List<StoreModels.Question> quiz(String uid){
-  if(!demo)throw new ResponseStatusException(FORBIDDEN,"No tienes paquetes habilitados en este entorno.");
   var unique=new LinkedHashMap<Long,StoreModels.Question>();
-  for(var order:orders.findByFirebaseUidAndStatusAndModeOrderByCreatedAtDesc(uid,"APPROVED","DEMO")){
-   try {for(var q:json.readValue(order.getPack().getQuestionsJson(),new TypeReference<List<StoreModels.Question>>(){}))unique.putIfAbsent(q.id(),q);}
+  for(var pack:approvedPackages(uid)){
+   try {for(var q:json.readValue(pack.getQuestionsJson(),new TypeReference<List<StoreModels.Question>>(){}))unique.putIfAbsent(q.id(),q);}
    catch(com.fasterxml.jackson.core.JsonProcessingException e){throw new IllegalStateException("No se pudo leer el paquete.",e);}
   }
   var byPrompt=new LinkedHashMap<String,StoreModels.Question>();

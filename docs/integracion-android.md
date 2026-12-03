@@ -1,12 +1,12 @@
 # PetMin Learn conectado con PetMin Android — versión de prueba
 
-El banco web permite publicar paquetes con preguntas aprobadas. La tienda identifica a la misma cuenta de Firebase que usa la app. El checkout **simula** una aprobación o rechazo: no hay tarjetas, cobros, pasarela ni pagos reales.
+El banco web permite publicar paquetes con preguntas aprobadas. La tienda identifica a la misma cuenta de Firebase que usa la app. En modo simulado, la tienda crea una solicitud y un administrador la revisa. La compra simulada no solicita tarjeta ni genera cobros.
 
 ## Demo local
 
 La tienda demo está en **http://localhost:8081/tienda**. La administración de paquetes está en **http://localhost:8081/admin/paquetes** y el banco en **http://localhost:8081/admin/preguntas**. Ambas rutas requieren la cuenta `ADMIN` de la demo descrita en el [README](../README.md#acceso-administrativo).
 
-El perfil `demo` utiliza `petminlearn-demo.mv.db`, separado del PostgreSQL que usa la ejecución principal en el puerto 8080. El banco inicial se carga mediante las migraciones existentes. El catálogo de paquetes de una demo nueva comienza vacío.
+Con Docker y PostgreSQL, sigue [la prueba principal en Windows](../README.md#probar-una-compra-simulada-en-windows) y usa el puerto 8080 en los pasos de Android. El perfil `demo` sin Docker usa `petminlearn-demo.mv.db` y el puerto 8081.
 
 Para iniciar la demo cuando no esté ejecutándose, abre PowerShell en PetMin-Learn:
 
@@ -18,9 +18,9 @@ El script toma la configuración pública del proyecto Firebase desde el archivo
 
 ## Probar el recorrido
 
-1. En `/admin/paquetes`, selecciona un tema con 150 preguntas aprobadas. Escribe el nombre, descripción, precio de referencia y moneda para crear el paquete de prueba.
-2. En `/tienda`, inicia sesión con **la misma cuenta de Firebase de PetMin Android**. No se envían contraseñas al servidor Learn: el SDK web las tramita con Firebase.
-3. Elige **Comprar en modo de prueba** y después **Simular pago aprobado**. Una simulación rechazada no habilita preguntas.
+1. Usa un paquete publicado como **Cuidado de las mascotas** o publica otro desde `/admin/paquetes` con un tema de 150 preguntas aprobadas.
+2. En `/tienda`, inicia sesión con **la misma cuenta de Firebase de PetMin Android**. El SDK web envía las credenciales directamente a Firebase. Si quieres probar Checkout Pro y la entrega al mismo UID, sigue [la guía de Mercado Pago](../README.md#probar-un-pago-con-mercado-pago-en-windows).
+3. Pulsa **Solicitar compra de prueba**. Con la cuenta ADMIN, entra a `/admin/ordenes` y aprueba la referencia. En la tienda, pulsa **Actualizar estado** en **Mi biblioteca**. Las solicitudes rechazadas no habilitan el paquete.
 4. Instala el APK actualizado. En **Juego → Conectar con PetMin Learn**, elige el tipo de conexión.
 5. Para emulador, guarda `http://10.0.2.2:8081`.
 6. Para teléfono físico conectado por USB con depuración habilitada, prepara el túnel:
@@ -31,7 +31,7 @@ adb reverse tcp:8081 tcp:8081
 
 Luego guarda `http://127.0.0.1:8081` mediante **Usar teléfono por USB**.
 7. Pulsa **Nuevo reto libre** o reintenta la preparación del reto. El servidor selecciona cinco preguntas de los paquetes habilitados para esa cuenta.
-8. Repite la compra con resultado rechazado o usa otra cuenta sin compra aprobada: el servidor debe negar las preguntas. La app muestra el error y no sustituye ese fallo por preguntas locales.
+8. Repite la compra con resultado rechazado o usa otra cuenta. Comprueba que el paquete esté ausente de la biblioteca y que el reto siga tomando preguntas del banco habilitado para esa cuenta, incluidas las 45 gratuitas si están disponibles.
 
 La demo no escucha en la red Wi-Fi. HTTP solo se admite en Android debug para loopback, USB o el alias del emulador. Las conexiones remotas requieren HTTPS. El tutor Ollama sigue usando su configuración independiente.
 
@@ -39,15 +39,15 @@ La demo no escucha en la red Wi-Fi. HTTP solo se admite en Android debug para lo
 
 - La API valida la firma del ID token de Firebase con claves públicas de Google, su proyecto, emisor, audiencia, expiración, sujeto y tiempos de autenticación. El proyecto esperado es `petmin-eb99b`; no se necesitan claves privadas de una cuenta de servicio.
 - El UID se obtiene del token validado, nunca de un campo enviado para elegir al comprador.
-- Crear una orden solo la deja pendiente. La confirmación de prueba y la lectura de preguntas comprueban su propietario.
-- Las órdenes guardan modo `DEMO`, importe y moneda del paquete. Repetir el identificador de solicitud no crea otra orden; repetir la misma confirmación es idempotente.
+- Crear una orden la deja pendiente. Solo un administrador puede revisarla mediante un formulario con CSRF. La entrega de preguntas usa el UID del dueño de la orden.
+- Las órdenes guardan modo `DEMO`, importe, moneda, administrador y fecha de revisión. Los reintentos conservan la misma orden pendiente y repetir una decisión conserva su auditoría original.
 - Deshabilitar `petmin.store.demo-enabled` impide confirmar compras simuladas y excluye sus habilitaciones. No se convierten en pagos reales al cambiar el perfil.
 - El catálogo público solo muestra metadatos. Las preguntas y respuestas correctas se entregan únicamente a cuentas habilitadas. Es un juego educativo con corrección en el cliente, no una evaluación académica protegida contra manipulación del dispositivo.
 - Publicar un paquete guarda una copia estable del contenido aprobado. Editar o borrar una pregunta del banco después no altera un paquete ya publicado. Publica otro paquete para distribuir una revisión.
 - La app usa la API para los retos nuevos, sin fallback local cuando faltan permisos o falla el servidor. Las misiones anteriores conservan sus preguntas guardadas.
 - El formato de preguntas guardadas admite ahora tres o cuatro alternativas y sigue leyendo las misiones de formato anterior. Se mantienen Room v9, los puntos únicos, el avance por selección y los sonidos existentes.
 - Las compras no envían órdenes al ESP32. Los retos de comida conservan su flujo anterior; el horario confirmado en la placa sigue siendo el respaldo independientemente de las compras o de la disponibilidad de Learn.
-- La administración web continúa limitada al equipo local y sus formularios incorporan CSRF. No exponer este prototipo directamente a Internet ni tratar el checkout simulado como una integración de cobro.
+- Para conectar Android a un servidor remoto, guarda la URL HTTPS de [la instalación en Debian 13](publicacion-servidor.md) como servidor de PetMin Learn.
 
 ## Archivos principales
 

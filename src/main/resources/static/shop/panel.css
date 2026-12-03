@@ -9,3 +9,6 @@
 
 .pets .course-mark{background:#dff4e9;color:#266b54}
 .pets .pack-cover{background:linear-gradient(120deg,#e0f5ea,#fff4da);color:#266b54}
+.demo-order-list{display:grid;gap:10px;list-style:none;padding:0}
+.demo-order-list li p{margin:6px 0}
+.demo-order-list li small{overflow-wrap:anywhere}

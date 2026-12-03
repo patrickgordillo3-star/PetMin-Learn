@@ -30,7 +30,9 @@ public class StoreSecurityConfig {
  }
  @Bean @Order(1) SecurityFilterChain api(HttpSecurity http)throws Exception{
   return http.securityMatcher("/api/**").csrf(c->c.disable()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-   .authorizeHttpRequests(a->a.requestMatchers("/api/v1/public/**").permitAll().anyRequest().authenticated())
+   .authorizeHttpRequests(a->a.requestMatchers("/api/v1/public/**").permitAll()
+    .requestMatchers(org.springframework.http.HttpMethod.POST,"/api/v1/payments/mercadopago/webhook").permitAll()
+    .anyRequest().authenticated())
    .oauth2ResourceServer(o->o.jwt(j->{})).build();
  }
 }

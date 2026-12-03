@@ -12,8 +12,8 @@ import org.springframework.beans.factory.annotation.Value;
 public class StoreWebController {
  private final StoreService store;private final PreguntaRepository questions;
  @org.springframework.beans.factory.annotation.Autowired private com.petmin.learn.market.ContentService content;
- private final String project;private final String apiKey;
- public StoreWebController(StoreService s,PreguntaRepository q,@Value("${petmin.firebase.project-id:petmin-eb99b}")String p,@Value("${petmin.firebase.web-api-key:}")String key){store=s;questions=q;project=p;apiKey=key;}
+ private final String project;private final String apiKey;private final MercadoPagoCheckout checkout;
+ public StoreWebController(StoreService s,PreguntaRepository q,MercadoPagoCheckout checkout,@Value("${petmin.firebase.project-id:petmin-eb99b}")String p,@Value("${petmin.firebase.web-api-key:}")String key){store=s;questions=q;this.checkout=checkout;project=p;apiKey=key;}
  @GetMapping({"/admin/paquetes", "/paquetes"}) public String admin(Model model){
   model.addAttribute("topics",content.topics());model.addAttribute("packages",store.catalog());model.addAttribute("questions",questions.findByEstadoOrderByTemaNombreAscIdAsc(EstadoPregunta.APROBADA));
   return "store/admin";
@@ -25,6 +25,6 @@ public class StoreWebController {
  }
  @GetMapping({"/", "/tienda"}) public String shop(Model model){model.addAttribute("demo",store.demoEnabled());return "store/shop";}
  @GetMapping("/api/v1/public/config") @ResponseBody public Map<String,Object> config(){
-  return Map.of("projectId",project,"apiKey",apiKey,"authDomain",project+".firebaseapp.com","demoEnabled",store.demoEnabled(),"marketplaceVersion",2,"freeQuestions",45,"packageQuestions",150);
+  return Map.of("projectId",project,"apiKey",apiKey,"authDomain",project+".firebaseapp.com","demoEnabled",store.demoEnabled(),"mercadoPagoTestEnabled",!store.demoEnabled()&&checkout.configured(),"marketplaceVersion",2,"freeQuestions",45,"packageQuestions",150);
  }
 }

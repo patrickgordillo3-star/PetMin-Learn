@@ -23,8 +23,8 @@ public class AdminSecurityConfig {
         logoutSuccess.setDefaultTargetUrl("/admin/login?logout");
         return http.authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers(HttpMethod.GET, "/", "/tienda", "/shop/**", "/css/**").permitAll()
-                .requestMatchers(HttpMethod.HEAD, "/", "/tienda", "/shop/**", "/css/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/", "/tienda", "/healthz", "/shop/**", "/css/**").permitAll()
+                .requestMatchers(HttpMethod.HEAD, "/", "/tienda", "/healthz", "/shop/**", "/css/**").permitAll()
                 .anyRequest().hasRole("ADMIN"))
             .formLogin(form -> form.loginPage("/admin/login").loginProcessingUrl("/admin/login")
                 .defaultSuccessUrl("/admin").permitAll())

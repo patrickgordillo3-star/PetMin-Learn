@@ -73,7 +73,7 @@ class MobileGameIntegrationTest {
   String uid=uid();var q=game.quiz(uid,"free",false).getFirst();game.answer(uid,q.attemptId(),q.id(),q.correctAnswer());
   var row=bank.findById(q.id()).orElseThrow();row.actualizar(row.getTema(),"Enunciado corregido de prueba",row.getAlternativaA(),row.getAlternativaB(),row.getAlternativaC(),row.getAlternativaD(),row.getRespuestaCorrecta(),row.getExplicacion(),row.getDificultad());bank.saveAndFlush(row);
   var ids=new ArrayList<Long>();ids.add(q.id());bank.findAll().stream().filter(p->p.getEstado()==EstadoPregunta.APROBADA&&!p.getId().equals(q.id())).limit(4).forEach(p->ids.add(p.getId()));
-  var pack=store.createPackage("Compatibilidad","Prueba de versión",new BigDecimal("10.00"),"PEN",ids);var order=store.checkout(uid,new StoreModels.Checkout(pack.getId(),UUID.randomUUID()));store.confirm(uid,order.id(),true);
+  var pack=store.createPackage("Compatibilidad","Prueba de versión",new BigDecimal("10.00"),"PEN",ids);var order=store.checkout(uid,new StoreModels.Checkout(pack.getId(),UUID.randomUUID()));store.reviewDemo("test-admin",order.id(),true);
   assertEquals(44,game.progress(uid).available());assertEquals(44,game.progress(uid).freeRemaining());
  }
  @Test void topicPackageRequiresExactly150ApprovedQuestionsAndRemainsPrivateUntilPurchase(){
@@ -84,7 +84,7 @@ class MobileGameIntegrationTest {
   question(topic,b,149);store.createTopicPackage(topic.getId(),"Paquete","Prueba",new BigDecimal("12.00"),"PEN");
   var pack=packages.findAll().getLast();assertEquals(150,pack.getQuestionCount());assertEquals(course.getNombre(),pack.getCourse());assertEquals(topic.getNombre(),pack.getTopic());
   String owner=uid();var order=store.checkout(owner,new StoreModels.Checkout(pack.getId(),UUID.randomUUID()));
-  assertEquals(45,game.progress(owner).available());store.confirm(owner,order.id(),true);
+  assertEquals(45,game.progress(owner).available());store.reviewDemo("test-admin",order.id(),true);
   assertEquals(195,game.progress(owner).available());assertEquals(45,game.progress(uid()).available());
   assertThrows(ResponseStatusException.class,()->store.checkout(owner,new StoreModels.Checkout(pack.getId(),UUID.randomUUID())));
   question(topic,a,150);assertThrows(IllegalArgumentException.class,()->store.createTopicPackage(topic.getId(),"Otro","Prueba",new BigDecimal("12.00"),"PEN"));

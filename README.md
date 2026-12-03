@@ -142,6 +142,25 @@ Las preguntas agregadas manualmente se guardan como `MANUAL` y `APROBADA`. Las 4
 
 ## Tienda y juego Android (demo)
 
+### Probar una compra simulada en Windows
+
+1. En el `.env` principal configura `PETMIN_STORE_DEMO_ENABLED=true` y `PETMIN_FIREBASE_API_KEY` con la clave pública del proyecto Firebase `petmin-eb99b`. En PowerShell ejecuta `docker compose up --build -d`.
+2. En [la tienda](http://127.0.0.1:8080/tienda), inicia sesión con la cuenta que usas en PetMin Android. Abre un tema en **Explorar cursos** y pulsa **Solicitar compra de prueba**. La solicitud queda pendiente en **Mi biblioteca**. La simulación no solicita tarjeta ni genera cobros.
+3. Con la cuenta administrativa, entra a [Órdenes](http://127.0.0.1:8080/admin/ordenes) y busca la referencia que aparece en la tienda. Elige **Aprobar** o **Rechazar**. El sistema registra qué administrador decidió y cuándo.
+4. En la tienda pulsa **Actualizar estado**. Al aprobar, el paquete aparece en la biblioteca de la cuenta que lo solicitó y queda disponible para retos nuevos en Android. Al rechazar, el cliente puede volver a solicitar el paquete.
+
+El [panel de administración](http://127.0.0.1:8080/admin) muestra paquetes publicados, simulaciones pendientes, órdenes aprobadas y clientes con al menos una orden aprobada. Son indicadores de actividad de prueba. Para conectar Android en otra máquina, consulta [la guía de integración](docs/integracion-android.md). Para publicar la demo con HTTPS, sigue [la guía para Debian 13](docs/publicacion-servidor.md).
+
+### Probar un pago con Mercado Pago en Windows
+
+En un entorno de prueba independiente, establece `PETMIN_STORE_DEMO_ENABLED=false` y configura `PETMIN_FIREBASE_API_KEY` del proyecto `petmin-eb99b` y `PETMIN_MP_TEST_ACCESS_TOKEN` de un vendedor de prueba de Perú. Copia el token desde **Credenciales de prueba** de Checkout Pro. Learn verifica el país y que la cuenta sea de prueba antes de crear una orden. Al desactivar la simulación local, sus paquetes dejan de habilitar preguntas temporalmente.
+
+1. Ejecuta `docker compose up --build -d`. Abre [Conectar mi cuenta](http://127.0.0.1:8080/tienda#cuenta) e ingresa con el mismo correo y contraseña de PetMin Android.
+2. En **Explorar cursos**, abre un tema en soles y elige **Pagar con Mercado Pago**. Pulsa **Copiar enlace de prueba** y pégalo en una ventana de incógnito. Elige **Sin cuenta de Mercado Pago → Tarjeta**. Usa una tarjeta de prueba con el titular `APRO` y el correo de sandbox que muestra la tienda si el formulario lo pide. Si Mercado Pago dice que una de las partes es de prueba, cierra las ventanas privadas anteriores y abre el enlace en una nueva sin iniciar sesión en Mercado Pago. [Guía oficial de compras de prueba](https://www.mercadopago.com.pe/developers/en/docs/checkout-pro-orders/integration-test-introduction) · [Tarjetas de prueba](https://www.mercadopago.com.pe/developers/es/docs/checkout-pro-orders/integration-test/test-purchase-with-card?scope=prod).
+3. Regresa a la tienda. Puedes pulsar **Verificar pago**. Cuando Mercado Pago acredita el monto correcto, el paquete aparece en **Mi biblioteca** y sus preguntas se incorporan al banco de esa cuenta en Android. Si ya había un reto en curso, sus preguntas se conservan y el banco ampliado se usa al generar uno nuevo.
+
+El servidor también consulta órdenes pendientes recientes en segundo plano. Para recibir notificaciones directas en un entorno público con HTTPS, configura `PETMIN_MP_WEBHOOK_SECRET` y registra `/api/v1/payments/mercadopago/webhook` en el entorno de prueba para el evento **Order (Mercado Pago)**. Los tokens de Mercado Pago y el secreto del webhook se quedan en el servidor. [Notificaciones de Checkout Pro](https://www.mercadopago.com.pe/developers/es/docs/checkout-pro-orders/notifications).
+
 El curso **Cuidado de las mascotas** aparece en **Explorar cursos** con un paquete de 150 preguntas para niños de 6 a 12 años. Al iniciar, Spring Boot publica el paquete una sola vez con un precio de referencia de S/ 10.00. Puedes elegir otro precio con `PETMIN_CATALOG_PETS_DEMO_PRICE` antes de la primera publicación o desactivar la carga con `PETMIN_CATALOG_PETS_ENABLED=false`. El catálogo se puede consultar sin una cuenta de Firebase.
 
 El paquete abarca alimentación, higiene, trato respetuoso, juego, señales de alerta y responsabilidad. Los ejercicios sobre accidentes o malestar enseñan cuándo avisar a un adulto. [CDC, cuidados de higiene alrededor de animales](https://www.cdc.gov/healthy-pets/about/) · [AVMA, cuidado responsable](https://ebusiness.avma.org/files/productdownloads/PetOwnershipPPTNotes-English.pdf).

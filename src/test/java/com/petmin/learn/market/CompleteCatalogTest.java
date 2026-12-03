@@ -39,7 +39,7 @@ class CompleteCatalogTest {
  }
  @Test void importingAgainDoesNotDuplicateBankPackagesOrChangeExistingPurchaseSnapshots()throws Exception{
   String uid="completion-owner";var legacy=store.createPackage("Histórico","Snapshot anterior",new BigDecimal("25.00"),"PEN",bank.findAll().stream().limit(5).map(Pregunta::getId).toList());
-  var order=store.checkout(uid,new StoreModels.Checkout(legacy.getId(),UUID.randomUUID()));store.confirm(uid,order.id(),true);
+  var order=store.checkout(uid,new StoreModels.Checkout(legacy.getId(),UUID.randomUUID()));store.reviewDemo("test-admin",order.id(),true);
   String original=legacy.getQuestionsJson();long count=bank.count(),packCount=packages.count();
   markers.deleteById(CompleteCatalogImporter.VERSION);markers.flush();importer.run(new DefaultApplicationArguments());
   assertEquals(count,bank.count());assertEquals(packCount,packages.count());assertEquals(original,packages.findById(legacy.getId()).orElseThrow().getQuestionsJson());
@@ -64,12 +64,49 @@ class CompleteCatalogTest {
   mvc.perform(get("/api/v1/public/catalog/"+pack.id())).andExpect(status().isOk()).andExpect(jsonPath("$.pack.questionCount").value(150)).andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("options"))));
   assertEquals(150,store.publicDetail(pack.id()).subtopics().values().stream().mapToLong(Long::longValue).sum());
   mvc.perform(get("/api/v1/mobile/library")).andExpect(status().isUnauthorized());
-  String uid="library-completion-owner";var order=store.checkoutPublished(uid,new StoreModels.Checkout(pack.id(),UUID.randomUUID()));store.confirm(uid,order.id(),true);
+  String uid="library-completion-owner";var order=store.checkoutPublished(uid,new StoreModels.Checkout(pack.id(),UUID.randomUUID()));store.reviewDemo("test-admin",order.id(),true);
   assertEquals(1,game.library(uid).size());assertTrue(game.library("different-completion-owner").isEmpty());
  }
  @Test void userPanelContainsTheFourSectionsAndAllLocalAssetsArePublic()throws Exception{
   mvc.perform(get("/tienda")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Mi biblioteca"))).andExpect(content().string(org.hamcrest.Matchers.containsString("Mi progreso"))).andExpect(content().string(org.hamcrest.Matchers.containsString("Explorar cursos")));
   mvc.perform(get("/shop/panel.css")).andExpect(status().isOk());
   mvc.perform(get("/shop/petmin-logo.png")).andExpect(status().isOk());
+ }
+ @Test void adminReviewUnlocksThePublishedPackageOnlyForItsOwner()throws Exception{
+  var pack=store.publicCatalog().getFirst();
+  String owner="review-customer";
+  String other="another-customer";
+  String ordersPath="/api/v1/store/orders";
+  String libraryPath="/api/v1/mobile/library";
+  var customer=jwt().jwt(token->token.subject(owner));
+  var outsider=jwt().jwt(token->token.subject(other));
+  var administrator=user("order-reviewer").roles("ADMIN");
+  var request=new StoreModels.Checkout(pack.id(),UUID.randomUUID());
+  var created=mvc.perform(post(ordersPath).with(customer).contentType("application/json").content(json.writeValueAsString(request)))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PENDING")).andReturn();
+  String id=json.readTree(created.getResponse().getContentAsString()).get("id").asText();
+  String review="/admin/ordenes/"+id+"/revisar";
+  mvc.perform(post(ordersPath).with(customer).contentType("application/json")
+    .content(json.writeValueAsString(new StoreModels.Checkout(pack.id(),UUID.randomUUID()))))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id));
+  mvc.perform(get(ordersPath).with(customer)).andExpect(jsonPath("$[0].id").value(id));
+  mvc.perform(get(ordersPath).with(outsider)).andExpect(jsonPath("$.length()").value(0));
+  mvc.perform(get(libraryPath).with(customer)).andExpect(jsonPath("$.length()").value(0));
+  mvc.perform(post(ordersPath+"/"+id+"/demo-confirm").with(customer)).andExpect(status().isForbidden());
+  mvc.perform(post(review).with(administrator).param("aprobar","true")).andExpect(status().isForbidden());
+  mvc.perform(post(review).with(user("customer").roles("USER")).with(csrf()).param("aprobar","true")).andExpect(status().isForbidden());
+  mvc.perform(get("/admin/ordenes").with(administrator)).andExpect(status().isOk())
+    .andExpect(content().string(org.hamcrest.Matchers.containsString(id)));
+  mvc.perform(post(review).with(administrator).with(csrf()).param("aprobar","true")).andExpect(redirectedUrl("/admin/ordenes"));
+  mvc.perform(post(review).with(user("second-reviewer").roles("ADMIN")).with(csrf()).param("aprobar","true"))
+    .andExpect(redirectedUrl("/admin/ordenes"));
+  mvc.perform(get(ordersPath).with(customer)).andExpect(jsonPath("$[0].status").value("APPROVED"));
+  mvc.perform(get(libraryPath).with(customer)).andExpect(jsonPath("$[0].pack.questionCount").value(150));
+  mvc.perform(get(libraryPath).with(outsider)).andExpect(jsonPath("$.length()").value(0));
+  mvc.perform(get("/admin/ordenes").param("pendientes","false").with(administrator)).andExpect(status().isOk())
+    .andExpect(content().string(org.hamcrest.Matchers.containsString("order-reviewer")))
+    .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("second-reviewer"))));
+  mvc.perform(get("/admin").with(administrator)).andExpect(status().isOk())
+    .andExpect(model().attribute("tiendaMetricas",new StoreAdminMetrics.Snapshot(11,0,1,1)));
  }
 }

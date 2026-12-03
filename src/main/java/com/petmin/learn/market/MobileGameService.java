@@ -6,7 +6,6 @@ import com.petmin.learn.repository.PreguntaRepository;
 import com.petmin.learn.store.*;
 import java.time.*;
 import java.util.*;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -16,8 +15,8 @@ import static org.springframework.http.HttpStatus.*;
 public class MobileGameService {
  private final MobileLearnerRepository learners; private final MobileQuizRepository quizzes;
  private final UsedQuestionRepository used; private final PreguntaRepository bank;
- private final PurchaseOrderRepository orders; private final ObjectMapper json; private final boolean demo;
- public MobileGameService(MobileLearnerRepository l,MobileQuizRepository q,UsedQuestionRepository u,PreguntaRepository b,PurchaseOrderRepository o,ObjectMapper j,@Value("${petmin.store.demo-enabled:false}")boolean demo){learners=l;quizzes=q;used=u;bank=b;orders=o;json=j;this.demo=demo;}
+ private final StoreService store; private final ObjectMapper json;
+ public MobileGameService(MobileLearnerRepository l,MobileQuizRepository q,UsedQuestionRepository u,PreguntaRepository b,StoreService store,ObjectMapper j){learners=l;quizzes=q;used=u;bank=b;this.store=store;json=j;}
  public record PlayQuestion(long id,String topic,String prompt,List<String> options,int correctAnswer,String explanation,String course,String subtopic,String attemptId,boolean answeredCorrectly){}
  public record AnswerResult(boolean correct,String status){}
  public record Progress(int freeTotal,long freeRemaining,int available,int used,List<History> history){}
@@ -36,7 +35,7 @@ public class MobileGameService {
  private List<StoreModels.Question> read(String value){try{return json.readValue(value,new TypeReference<List<StoreModels.Question>>(){});}catch(Exception e){throw new IllegalStateException("No se pudo leer el contenido publicado.",e);}}
  private List<StoreModels.Question> pool(MobileLearner l){
   var result=new LinkedHashMap<Long,StoreModels.Question>();
-  if(demo)for(var order:orders.findByFirebaseUidAndStatusAndModeOrderByCreatedAtDesc(l.uid,"APPROVED","DEMO"))for(var q:read(order.getPack().getQuestionsJson()))result.putIfAbsent(q.id(),q);
+  for(var pack:store.approvedPackages(l.uid))for(var q:read(pack.getQuestionsJson()))result.putIfAbsent(q.id(),q);
   for(var q:read(l.trialJson))result.putIfAbsent(q.id(),q);
   var prompts=new LinkedHashMap<String,StoreModels.Question>();for(var q:result.values())prompts.putIfAbsent(QuestionOrder.fingerprint(q.prompt()),q);
   return List.copyOf(prompts.values());
@@ -88,8 +87,7 @@ public class MobileGameService {
  public record LibraryPack(StoreModels.Pack pack,int remaining,int used){}
  public List<LibraryPack> library(String uid){
   learner(uid);var history=used.findByUidOrderByUsedAtDesc(uid);var ids=new HashSet<Long>();var fingerprints=new HashSet<String>();history.forEach(r->{ids.add(r.questionId);fingerprints.add(r.fingerprint);});
-  if(!demo)return List.of();
-  return orders.findByFirebaseUidAndStatusAndModeOrderByCreatedAtDesc(uid,"APPROVED","DEMO").stream().map(PurchaseOrder::getPack).distinct().map(p->{var values=read(p.getQuestionsJson());int remaining=(int)values.stream().filter(q->!ids.contains(q.id())&&!fingerprints.contains(QuestionOrder.fingerprint(q.prompt()))).count();return new LibraryPack(StoreModels.pack(p),remaining,values.size()-remaining);}).toList();
+  return store.approvedPackages(uid).stream().map(p->{var values=read(p.getQuestionsJson());int remaining=(int)values.stream().filter(q->!ids.contains(q.id())&&!fingerprints.contains(QuestionOrder.fingerprint(q.prompt()))).count();return new LibraryPack(StoreModels.pack(p),remaining,values.size()-remaining);}).toList();
  }
  public Progress progress(String uid){
   var l=learner(uid);var rows=used.findByUidOrderByUsedAtDesc(uid);var fingerprints=new HashSet<String>();var ids=new HashSet<Long>();rows.forEach(r->{fingerprints.add(r.fingerprint);ids.add(r.questionId);});

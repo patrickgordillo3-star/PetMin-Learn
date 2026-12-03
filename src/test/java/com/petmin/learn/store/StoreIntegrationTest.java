@@ -27,25 +27,25 @@ class StoreIntegrationTest {
   var first=store.checkout("test-owner",new StoreModels.Checkout(id,request));
   assertEquals(first.id(),store.checkout("test-owner",new StoreModels.Checkout(id,request)).id());
   assertEquals("PENDING",first.status());assertThrows(org.springframework.web.server.ResponseStatusException.class,()->store.quiz("test-owner"));
-  store.confirm("test-owner",first.id(),true); store.confirm("test-owner",first.id(),true);
+  store.reviewDemo("test-admin",first.id(),true); store.reviewDemo("test-admin",first.id(),true);
   assertEquals(5,store.quiz("test-owner").size());assertEquals(1,store.owned("test-owner").size());
   mvc.perform(get("/api/v1/mobile/quiz").with(jwt().jwt(j->j.subject("test-owner")))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(5));
   mvc.perform(get("/api/v1/mobile/quiz").with(jwt().jwt(j->j.subject("different-owner")))).andExpect(status().isOk());
-  mvc.perform(post("/api/v1/store/orders/"+first.id()+"/demo-confirm").with(jwt().jwt(j->j.subject("different-owner"))).contentType("application/json").content("{\"approved\":true}")).andExpect(status().isNotFound());
-  assertThrows(IllegalArgumentException.class,()->store.confirm("test-owner",first.id(),false));
+  mvc.perform(post("/api/v1/store/orders/"+first.id()+"/demo-confirm").with(jwt().jwt(j->j.subject("different-owner"))).contentType("application/json").content("{\"approved\":true}")).andExpect(status().isForbidden());
+  assertThrows(IllegalArgumentException.class,()->store.reviewDemo("test-admin",first.id(),false));
  }
  @Test void declinedPaymentNeverGrantsAccess(){
   var order=store.checkout("test-owner",new StoreModels.Checkout(pack(),UUID.randomUUID()));
-  store.confirm("test-owner",order.id(),false);
+  store.reviewDemo("test-admin",order.id(),false);
   assertTrue(store.owned("test-owner").isEmpty());
   assertThrows(org.springframework.web.server.ResponseStatusException.class,()->store.quiz("test-owner"));
  }
  @Test void productionModeDoesNotAcceptTestPurchases(){
-  var order=store.checkout("test-owner",new StoreModels.Checkout(pack(),UUID.randomUUID()));store.confirm("test-owner",order.id(),true);
+  var order=store.checkout("test-owner",new StoreModels.Checkout(pack(),UUID.randomUUID()));store.reviewDemo("test-admin",order.id(),true);
   var disabled=new StoreService(packages,orders,questions,json,false);
   assertTrue(disabled.owned("test-owner").isEmpty());
   assertThrows(org.springframework.web.server.ResponseStatusException.class,()->disabled.quiz("test-owner"));
-  assertThrows(org.springframework.web.server.ResponseStatusException.class,()->disabled.confirm("test-owner",order.id(),true));
+  assertThrows(org.springframework.web.server.ResponseStatusException.class,()->disabled.reviewDemo("test-admin",order.id(),true));
  }
  @Test void catalogDoesNotExposeAnswersAndAdminRequiresItsRole()throws Exception{
   pack();mvc.perform(get("/api/v1/public/catalog")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("correctAnswer"))));
@@ -56,7 +56,7 @@ class StoreIntegrationTest {
   mvc.perform(get("/admin/paquetes").with(user("admin").roles("ADMIN"))).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("_csrf")));
  }
  @Test void snapshotsPreserveContentAfterTheBankChanges(){
-  Long id=pack();var order=store.checkout("test-owner",new StoreModels.Checkout(id,UUID.randomUUID()));store.confirm("test-owner",order.id(),true);
+  Long id=pack();var order=store.checkout("test-owner",new StoreModels.Checkout(id,UUID.randomUUID()));store.reviewDemo("test-admin",order.id(),true);
   var before=store.quiz("test-owner");var old=before.getFirst();var question=questions.findById(old.id()).orElseThrow();
   question.actualizar(question.getTema(),"Cambio posterior de prueba",question.getAlternativaA(),question.getAlternativaB(),question.getAlternativaC(),question.getAlternativaD(),question.getRespuestaCorrecta(),question.getExplicacion(),question.getDificultad());
   questions.saveAndFlush(question);

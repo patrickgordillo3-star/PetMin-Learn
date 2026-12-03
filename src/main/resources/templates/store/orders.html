@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Órdenes | PetMin Learn</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/workspace.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar}"></div>
+<main id="main-content" class="page-shell">
+    <h1>Órdenes</h1>
+    <p class="muted">Aprueba o rechaza las solicitudes simuladas. Una aprobación habilita el paquete para esa cuenta.</p>
+    <p class="alert-success" th:if="${notice}" th:text="${notice}" role="status"></p>
+    <p class="field-error" th:if="${error}" th:text="${error}" role="alert"></p>
+    <p th:unless="${simulacion}" class="muted">La simulación con revisión está desactivada.</p>
+    <nav class="form-actions" aria-label="Filtrar órdenes">
+        <a th:href="@{/admin/ordenes}" th:attr="aria-current=${soloPendientes ? 'page' : null}"
+           th:class="${soloPendientes ? 'button button-primary' : 'button button-quiet'}">Pendientes de revisión</a>
+        <a th:href="@{/admin/ordenes(pendientes=false)}" th:attr="aria-current=${soloPendientes ? null : 'page'}"
+           th:class="${soloPendientes ? 'button button-quiet' : 'button button-primary'}">Todas las órdenes</a>
+    </nav>
+    <p th:if="${ordenes.empty}" class="empty-state">No hay órdenes en esta vista.</p>
+    <div class="table-wrap" th:unless="${ordenes.empty}">
+        <table>
+            <thead><tr><th>Orden y cuenta</th><th>Paquete</th><th>Importe de prueba</th><th>Estado</th><th>Revisión</th></tr></thead>
+            <tbody>
+            <tr th:each="orden : ${ordenes.content}">
+                <td><strong th:text="${orden.id}"></strong><br><small th:text="${orden.firebaseUid}"></small><br>
+                    <small th:text="${#temporals.format(orden.createdAt, 'dd/MM/yyyy HH:mm', 'America/Lima')}"></small></td>
+                <td th:text="${orden.pack.name}"></td>
+                <td th:text="${orden.currency + ' ' + #numbers.formatDecimal(orden.amount, 1, 2)}"></td>
+                <td>
+                    <span th:switch="${orden.status}">
+                        <span th:case="'PENDING'">Pendiente</span><span th:case="'APPROVED'">Aprobada</span>
+                        <span th:case="'DECLINED'">Rechazada</span><span th:case="'REVOKED'">Revocada</span>
+                        <span th:case="*" th:text="${orden.status}"></span>
+                    </span><br><small th:text="${orden.mode == 'DEMO' ? 'Simulación local' : 'Mercado Pago · sandbox'}"></small>
+                </td>
+                <td>
+                    <form th:if="${simulacion and orden.mode == 'DEMO' and orden.status == 'PENDING'}"
+                          th:action="@{/admin/ordenes/{id}/revisar(id=${orden.id})}" method="post">
+                        <button class="button button-primary" type="submit" name="aprobar" value="true">Aprobar</button>
+                        <button class="button button-quiet" type="submit" name="aprobar" value="false">Rechazar</button>
+                    </form>
+                    <span th:if="${orden.reviewedAt != null}">
+                        <strong th:text="${orden.reviewedBy}"></strong><br>
+                        <small th:text="${#temporals.format(orden.reviewedAt, 'dd/MM/yyyy HH:mm', 'America/Lima')}"></small>
+                    </span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav class="form-actions" th:if="${ordenes.hasPrevious() or ordenes.hasNext()}" aria-label="Páginas de órdenes">
+        <a th:if="${ordenes.hasPrevious()}" class="button button-quiet"
+           th:href="@{/admin/ordenes(pendientes=${soloPendientes},page=${ordenes.number - 1})}">Anterior</a>
+        <a th:if="${ordenes.hasNext()}" class="button button-quiet"
+           th:href="@{/admin/ordenes(pendientes=${soloPendientes},page=${ordenes.number + 1})}">Siguiente</a>
+    </nav>
+</main>
+</body>
+</html>

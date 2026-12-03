@@ -11,6 +11,15 @@
             <a class="workspace-stat" href="#temas"><span class="workspace-stat-icon stat-mint" aria-hidden="true">▦</span><div><span>Temas disponibles</span><strong th:text="${#lists.size(temas)}">0</strong></div><span class="workspace-stat-arrow" aria-hidden="true">↓</span></a>
         </div>
     </section>
+    <section class="workspace-primary-section" aria-labelledby="store-summary">
+        <div class="workspace-section-heading"><h2 id="store-summary">Actividad de la tienda</h2><a class="text-link" th:href="@{/admin/ordenes}">Revisar órdenes →</a></div>
+        <div class="workspace-stat-grid">
+            <a class="workspace-stat" th:href="@{/admin/paquetes}"><div><span>Paquetes publicados</span><strong th:text="${tiendaMetricas.publishedPackages}">0</strong></div></a>
+            <a class="workspace-stat" th:href="@{/admin/ordenes}"><div><span>Simulaciones por revisar</span><strong th:text="${tiendaMetricas.pendingReview}">0</strong></div></a>
+            <a class="workspace-stat" th:href="@{/admin/ordenes(pendientes=false)}"><div><span>Órdenes aprobadas</span><strong th:text="${tiendaMetricas.approvedOrders}">0</strong></div></a>
+            <article class="workspace-stat"><div><span>Clientes con órdenes aprobadas</span><strong th:text="${tiendaMetricas.customers}">0</strong></div></article>
+        </div>
+    </section>
     <section class="workspace-primary-section" aria-labelledby="content-heading"><div class="workspace-section-heading"><div><p class="eyebrow">CONTENIDO PARA LA APP</p><h2 id="content-heading">De la pregunta al juego</h2></div><span class="workspace-section-note">Un recorrido sencillo, en tres pasos</span></div>
         <div class="workspace-action-grid">
             <a class="workspace-action-card" th:href="@{/admin/preguntas}"><span class="workspace-step">01</span><h3>Prepara las preguntas</h3><p>Crea y organiza el contenido por tema. Encuentra lo que necesitas en el banco.</p><span class="workspace-action-link">Ir al banco <span aria-hidden="true">→</span></span></a>

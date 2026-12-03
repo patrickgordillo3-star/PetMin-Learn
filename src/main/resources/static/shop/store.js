@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id),all=selector=>[...document.querySelectorAll(selector)];
 const titles={inicio:'Tu próxima aventura empieza aquí',biblioteca:'Mi biblioteca',explorar:'Encuentra algo que te inspire',progreso:'Mira todo lo que has recorrido',cuenta:'Mi cuenta y conexión'};
-let auth,firebaseAuth,config,packs=[],library=[],progress=null,course='',order=null,detailPack=null,busy=false,revision=0;
+let auth,firebaseAuth,config,packs=[],library=[],demoOrders=[],progress=null,course='',detailPack=null,busy=false,revision=0;
+let mpOrder=null,mpChecking=false,mpTimer=null;
 const requests=new Map();
 const text=(tag,value,className)=>{const e=document.createElement(tag);e.textContent=value;if(className)e.className=className;return e;};
 const normalized=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -30,8 +31,10 @@ async function api(path,body){
  if(!response.ok)throw Error(data.detail||data.message||'No se pudo completar la solicitud. Vuelve a intentarlo.');return data;
 }
 function clearPrivate(){
- library=[];progress=null;order=null;detailPack=null;requests.clear();$('private-loading').hidden=true;
- $('checkout').close();$('pack-detail').close();$('library').replaceChildren();$('legacy-items').replaceChildren();$('used-history').replaceChildren();$('legacy-library').hidden=true;
+ mpOrder=null;clearTimeout(mpTimer);$('mp-checkout').close();
+ library=[];demoOrders=[];progress=null;detailPack=null;requests.clear();$('private-loading').hidden=true;
+ $('pack-detail').close();$('library').replaceChildren();$('legacy-items').replaceChildren();$('used-history').replaceChildren();$('legacy-library').hidden=true;
+ renderDemoOrders();
  $('home-stats').hidden=true;$('progress-content').hidden=true;
  for(const id of ['free-remaining','all-remaining','used-count','progress-used'])$(id).textContent='—';
 }
@@ -79,6 +82,22 @@ function renderLibrary(){
  $('legacy-library').hidden=!library.some(item=>item.pack.questionCount!==150);
  if(auth?.currentUser&&!library.some(item=>item.pack.questionCount===150))current.append(text('p','Tu biblioteca todavía no tiene temas de 150 preguntas. Puedes empezar con tus 45 gratuitas en la app o explorar un nuevo tema.','empty'));
 }
+function hasPendingOrder(packId){
+ return demoOrders.some(item=>item.packageId===packId&&item.status==='PENDING');
+}
+function renderDemoOrders(){
+ const panel=$('demo-orders-panel'),list=$('demo-order-list');
+ panel.hidden=!config?.demoEnabled||!auth?.currentUser;
+ list.replaceChildren();
+ if(panel.hidden)return;
+ const labels={PENDING:'Pendiente de revisión',APPROVED:'Aprobada',DECLINED:'Rechazada'};
+ for(const item of demoOrders){
+  const pack=packs.find(pack=>pack.id===item.packageId),row=text('li','','history-item');
+  row.append(text('strong',pack?.name??'Paquete '+item.packageId),text('p',labels[item.status]??item.status),text('small','Referencia '+item.id,'muted'));
+  list.append(row);
+ }
+ if(!demoOrders.length)list.append(text('li','Todavía no tienes solicitudes de prueba.','empty'));
+}
 function renderProgress(){
  $('home-stats').hidden=!progress;$('progress-content').hidden=!progress;if(!progress)return;
  $('free-remaining').textContent=progress.freeRemaining;$('all-remaining').textContent=progress.available;$('used-count').textContent=progress.used;$('progress-used').textContent=progress.used;
@@ -97,40 +116,141 @@ async function refresh(){
   packs=catalog;renderCourses();renderCatalog();
   if(auth?.currentUser){
    $('private-loading').hidden=false;
-   const data=await Promise.all([api('/api/v1/mobile/library'),api('/api/v1/mobile/progress')]);if(current!==revision)return;
-   library=data[0];progress=data[1];renderLibrary();renderProgress();renderCatalog();
+   const data=await Promise.all([api('/api/v1/mobile/library'),api('/api/v1/mobile/progress'),config.demoEnabled?api('/api/v1/store/orders'):[]]);if(current!==revision)return;
+   [library,progress,demoOrders]=data;renderLibrary();renderDemoOrders();renderProgress();renderCatalog();
   }
  }catch(e){if(current===revision){notice(e.message);$('retry').hidden=false;}}finally{if(current===revision)$('private-loading').hidden=true;}
 }
 async function openDetails(pack){
  detailPack=pack;$('detail-error').textContent='';$('detail-name').textContent=pack.name;$('detail-course').textContent=pack.course;$('detail-description').textContent=pack.description;$('detail-price').textContent=price(pack)+' · referencia de prueba';$('detail-subtopics').replaceChildren(text('li','Cargando subtemas…'));
- const owned=library.some(item=>item.pack.id===pack.id);$('detail-buy').textContent=owned?'Ya está en tu biblioteca':auth?.currentUser?'Añadir de prueba':'Conectar mi cuenta';$('detail-buy').disabled=owned;
+ const owned=library.some(item=>item.pack.id===pack.id),pending=hasPendingOrder(pack.id);
+ $('detail-buy').textContent=buyLabel(owned,pending);
+ $('detail-buy').disabled=owned||pending;
+ $('demo-detail').hidden=!config?.demoEnabled;
  $('pack-detail').showModal();
  try{const data=await api('/api/v1/public/catalog/'+pack.id);if(detailPack?.id!==pack.id)return;$('detail-subtopics').replaceChildren();for(const [name,count] of Object.entries(data.subtopics))$('detail-subtopics').append(text('li',`${name} · ${count} preguntas`));}
  catch(e){$('detail-subtopics').replaceChildren(text('li','No se pudo cargar el detalle. Cierra y vuelve a intentarlo.'));}
 }
+function buyLabel(owned,pending){
+ if(owned)return 'Ya está en tu biblioteca';
+ if(pending)return 'Pendiente de revisión';
+ if(!auth?.currentUser)return 'Conectar mi cuenta';
+ return config?.mercadoPagoTestEnabled?'Pagar con Mercado Pago':'Solicitar compra de prueba';
+}
 async function buy(pack){
  if(!auth?.currentUser){$('pack-detail').close();view('cuenta');notice('Conecta tu cuenta de PetMin para añadir un tema a tu biblioteca.');return;}
- if(busy||!config.demoEnabled){if(!config.demoEnabled)notice('Las activaciones de prueba no están disponibles en este momento.');return;}
+ if(config.mercadoPagoTestEnabled){await startMercadoPago(pack);return;}
+ if(busy||hasPendingOrder(pack.id))return;
+ if(!config.demoEnabled){$('detail-error').textContent='Las activaciones de prueba no están disponibles en este momento.';return;}
  busy=true;$('detail-buy').disabled=true;$('detail-error').textContent='';
  try{
   const key=auth.currentUser.uid+':'+pack.id;if(!requests.has(key))requests.set(key,crypto.randomUUID());
-  order=await api('/api/v1/store/orders',{packageId:pack.id,requestId:requests.get(key)});
-  $('pack-detail').close();$('order-detail').textContent=`${pack.name} · ${price(pack)} · 150 preguntas`;$('checkout').showModal();
- }catch(e){$('detail-error').textContent=e.message;}finally{busy=false;$('detail-buy').disabled=false;}
+  await api('/api/v1/store/orders',{packageId:pack.id,requestId:requests.get(key)});
+  requests.delete(key);
+  $('pack-detail').close();view('biblioteca');
+  notice('Solicitud de prueba enviada. El paquete aparecerá cuando administración la apruebe.',true);
+  await refresh();
+ }catch(e){$('detail-error').textContent=e.message;}finally{busy=false;$('detail-buy').disabled=hasPendingOrder(pack.id);}
 }
-async function confirm(approved){
- if(!order||busy)return;busy=true;$('checkout-error').textContent='';$('approve').disabled=$('decline').disabled=true;
+const mpStorageKey=uid=>'petmin.mp-order.'+uid;
+async function startMercadoPago(pack){
+ if(busy)return;
+ busy=true;$('detail-buy').disabled=true;$('detail-error').textContent='';
  try{
-  const result=await api('/api/v1/store/orders/'+encodeURIComponent(order.id)+'/demo-confirm',{approved});
-  requests.delete(auth.currentUser.uid+':'+order.packageId);$('checkout').close();order=null;
-  notice(result.status==='APPROVED'?'El tema ya está en tu biblioteca. La activación fue simulada; no se cobró dinero.':'La simulación fue rechazada. El paquete no se añadió.',result.status==='APPROVED');
-  await refresh();if(result.status==='APPROVED')view('biblioteca');
- }catch(e){$('checkout-error').textContent=e.message;}finally{busy=false;$('approve').disabled=$('decline').disabled=false;}
+  const uid=auth.currentUser.uid,key=uid+':'+pack.id;
+  if(!requests.has(key))requests.set(key,crypto.randomUUID());
+  const result=await api('/api/v1/store/mercadopago/orders',{packageId:pack.id,requestId:requests.get(key)});
+  if(result.status!=='PENDING'){
+   requests.delete(key);
+   if(result.status==='APPROVED'){ $('pack-detail').close();await refresh();view('biblioteca'); }
+   else $('detail-error').textContent='La orden anterior terminó. Vuelve a intentar el pago.';
+   return;
+  }
+  $('pack-detail').close();
+  openMercadoPago(result.id,pack.name,result.checkoutUrl);
+ }catch(e){$('detail-error').textContent=e.message;}
+ finally{busy=false;$('detail-buy').disabled=false;}
 }
-$('detail-buy').onclick=()=>detailPack&&buy(detailPack);$('close-detail').onclick=()=>$('pack-detail').close();$('close-checkout').onclick=()=>$('checkout').close();$('approve').onclick=()=>confirm(true);$('decline').onclick=()=>confirm(false);
+function openMercadoPago(id,title,url){
+ if(!auth?.currentUser)return;
+ mpOrder={id,uid:auth.currentUser.uid};
+ sessionStorage.setItem(mpStorageKey(mpOrder.uid),id);
+ $('mp-title').textContent=title||'Tu pago de prueba';
+ $('mp-status').textContent='Esperando confirmación del pago.';
+ $('mp-copy-status').textContent='';
+ $('mp-guest-email').textContent='test_payer_'+Number.parseInt(id.slice(0,8),16)+'@testuser.com';
+ setMercadoPagoLink(url);
+ if(!$('mp-checkout').open)$('mp-checkout').showModal();
+ void checkMercadoPago();
+}
+function setMercadoPagoLink(url){
+ const link=$('mp-pay-link');
+ if(url)link.href=url;
+ else link.removeAttribute('href');
+ $('mp-pay-url').value=url||'';
+ $('mp-link-details').hidden=!url;
+ $('mp-copy-link').hidden=!url;
+}
+$('mp-copy-link').onclick=async()=>{
+ const input=$('mp-pay-url');
+ if(!input.value)return;
+ try{
+  await navigator.clipboard.writeText(input.value);
+  $('mp-copy-status').textContent='Enlace copiado. Pégalo en una ventana de incógnito.';
+ }catch(e){
+  $('mp-link-details').open=true;
+  input.focus();input.select();
+  $('mp-copy-status').textContent='Copia el enlace seleccionado y pégalo en una ventana de incógnito.';
+ }
+};
+async function checkMercadoPago(){
+ const pending=mpOrder;
+ if(!pending||!$('mp-checkout').open||mpChecking||auth?.currentUser?.uid!==pending.uid)return;
+ clearTimeout(mpTimer);mpChecking=true;$('mp-refresh').disabled=true;
+ try{
+  const result=await api('/api/v1/store/mercadopago/orders/'+encodeURIComponent(pending.id)+'/refresh',{});
+  if(mpOrder!==pending)return;
+  setMercadoPagoLink(result.checkoutUrl);
+  if(result.status==='PENDING'){
+   $('mp-status').textContent='Pago pendiente. Al confirmarse, el paquete aparecerá en tu biblioteca.';
+   return;
+  }
+  sessionStorage.removeItem(mpStorageKey(pending.uid));requests.delete(pending.uid+':'+result.packageId);
+  mpOrder=null;$('mp-copy-status').textContent='';
+  if(result.status==='APPROVED'){
+   $('mp-checkout').close();await refresh();view('biblioteca');
+   notice('Pago de prueba confirmado. El paquete ya está en tu biblioteca.',true);
+  }else $('mp-status').textContent='Esta orden terminó sin habilitar el paquete. Puedes iniciar otra desde el catálogo.';
+ }catch(e){if(mpOrder===pending)$('mp-status').textContent=e.message;}
+ finally{
+  mpChecking=false;$('mp-refresh').disabled=!mpOrder;
+  if(mpOrder&&$('mp-checkout').open)mpTimer=setTimeout(checkMercadoPago,8000);
+ }
+}
+$('mp-refresh').onclick=checkMercadoPago;
+$('mp-close').onclick=()=>$('mp-checkout').close();
+$('mp-checkout').addEventListener('close',()=>clearTimeout(mpTimer));
+window.addEventListener('focus',()=>{
+ if(mpOrder&&$('mp-checkout').open){void checkMercadoPago();return;}
+ if(config?.demoEnabled&&auth?.currentUser&&demoOrders.some(item=>item.status==='PENDING'))void refresh();
+});
+$('demo-order-refresh').onclick=refresh;
+$('detail-buy').onclick=()=>detailPack&&buy(detailPack);$('close-detail').onclick=()=>$('pack-detail').close();
 $('search').oninput=renderCatalog;$('sort').onchange=renderCatalog;$('history-search').oninput=renderProgress;$('history-filter').onchange=renderProgress;$('retry').onclick=refresh;
-$('shop-login').onsubmit=async event=>{event.preventDefault();if(busy||!auth)return;busy=true;const button=event.target.querySelector('button');button.disabled=true;$('login-error').textContent='';try{await firebaseAuth.signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);}catch{$('login-error').textContent='No se pudo iniciar sesión. Revisa tus datos y tu conexión.';}finally{$('password').value='';busy=false;button.disabled=false;}};
+function firebaseLoginMessage(code){
+ switch(code){
+  case 'auth/invalid-credential': case 'auth/wrong-password': case 'auth/user-not-found':
+   return 'El correo o la contraseña no coinciden con una cuenta de PetMin.';
+  case 'auth/user-disabled': return 'Esta cuenta está deshabilitada.';
+  case 'auth/too-many-requests': return 'Firebase pausó temporalmente los intentos. Inténtalo más tarde.';
+  case 'auth/network-request-failed': return 'No se pudo conectar con Firebase. Comprueba tu conexión.';
+  case 'auth/invalid-api-key': case 'auth/app-not-authorized': case 'auth/unauthorized-domain':
+   return 'Firebase no autorizó el acceso desde esta tienda. Revisa la configuración web del proyecto.';
+  case 'auth/operation-not-allowed': return 'El acceso con correo y contraseña está desactivado en Firebase.';
+  default: return 'No se pudo iniciar sesión. Vuelve a intentarlo.';
+ }
+}
+$('shop-login').onsubmit=async event=>{event.preventDefault();if(busy||!auth)return;busy=true;const button=event.target.querySelector('button');button.disabled=true;$('login-error').textContent='';try{await firebaseAuth.signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);}catch(e){$('login-error').textContent=firebaseLoginMessage(e.code);}finally{$('password').value='';busy=false;button.disabled=false;}};
 $('logout').onclick=async()=>{if(busy||!auth)return;await firebaseAuth.signOut(auth);notice('Sesión cerrada.');view('inicio');};
 view(location.hash.slice(1));renderAccount();
 const loginButton=$('shop-login').querySelector('button');
@@ -146,7 +266,11 @@ try{
   firebaseAuth=authModule;
   auth=firebaseAuth.getAuth(initializeApp({apiKey:config.apiKey,projectId:config.projectId,authDomain:config.authDomain}));
   await firebaseAuth.setPersistence(auth,firebaseAuth.browserSessionPersistence);
-  firebaseAuth.onAuthStateChanged(auth,async()=>{revision++;clearPrivate();renderAccount();renderCatalog();await refresh();});
+  firebaseAuth.onAuthStateChanged(auth,async user=>{
+   revision++;clearPrivate();renderAccount();renderCatalog();await refresh();
+   const saved=user&&config.mercadoPagoTestEnabled?sessionStorage.getItem(mpStorageKey(user.uid)):null;
+   if(saved&&auth.currentUser?.uid===user.uid)openMercadoPago(saved);
+  });
   loginButton.disabled=false;
  }else{
   $('login-error').textContent='El inicio de sesión no está habilitado en esta vista. El catálogo se puede explorar.';
