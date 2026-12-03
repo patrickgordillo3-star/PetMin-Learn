@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-petminlearn}
+      POSTGRES_USER: ${POSTGRES_USER:-petminlearn}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configura POSTGRES_PASSWORD en .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    image: petmin-learn-local
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${PETMIN_PROFILES:-}
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: 8080
+      PETMIN_DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-petminlearn}
+      PETMIN_DB_USER: ${POSTGRES_USER:-petminlearn}
+      PETMIN_DB_PASSWORD: ${POSTGRES_PASSWORD:?Configura POSTGRES_PASSWORD en .env}
+      PETMIN_ADMIN_USERNAME: ${PETMIN_ADMIN_USERNAME:-}
+      PETMIN_ADMIN_PASSWORD_HASH: ${PETMIN_ADMIN_PASSWORD_HASH:-}
+      PETMIN_ADMIN_JWT_SECRET: ${PETMIN_ADMIN_JWT_SECRET:-}
+      PETMIN_FIREBASE_API_KEY: ${PETMIN_FIREBASE_API_KEY:-}
+      PETMIN_STORE_DEMO_ENABLED: ${PETMIN_STORE_DEMO_ENABLED:-false}
+      PETMIN_MP_TEST_ACCESS_TOKEN: ${PETMIN_MP_TEST_ACCESS_TOKEN:-}
+      PETMIN_MP_WEBHOOK_SECRET: ${PETMIN_MP_WEBHOOK_SECRET:-}
+      PETMIN_CATALOG_IMPORT_ENABLED: ${PETMIN_CATALOG_IMPORT_ENABLED:-false}
+      PETMIN_CATALOG_DEMO_PRICE: ${PETMIN_CATALOG_DEMO_PRICE:-}
+      PETMIN_CATALOG_PETS_ENABLED: ${PETMIN_CATALOG_PETS_ENABLED:-true}
+      PETMIN_CATALOG_PETS_DEMO_PRICE: ${PETMIN_CATALOG_PETS_DEMO_PRICE:-10.00}
+    ports:
+      - "127.0.0.1:${PETMIN_PORT:-8080}:8080"
+
+volumes:
+  postgres_data:

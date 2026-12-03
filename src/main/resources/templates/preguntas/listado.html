@@ -5,19 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Banco de preguntas | PetMin Learn</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
+<link rel="stylesheet" th:href="@{/css/workspace.css}"></head>
 <body>
 <div th:replace="~{fragments/nav :: navbar}"></div>
-<main class="page-shell">
+<main id="main-content" class="page-shell">
     <section class="page-title-row">
         <div><p class="eyebrow">MATERIAL DE APRENDIZAJE</p><h1>Banco de preguntas</h1><p class="muted">Revisa, organiza y edita las preguntas de Inglés Básico.</p></div>
-        <a class="button button-primary" th:href="@{/preguntas/nueva}"><span aria-hidden="true">＋</span> Nueva pregunta</a>
+        <a class="button button-primary" th:href="@{/admin/preguntas/nueva}"><span aria-hidden="true">＋</span> Nueva pregunta</a>
     </section>
 
     <div class="alert-success" role="status" th:if="${mensajeExito}" th:text="${mensajeExito}"></div>
     <div class="alert-error" role="alert" th:if="${mensajeError}" th:text="${mensajeError}"></div>
 
-    <form class="filter-bar" method="get" th:action="@{/preguntas}">
+    <form class="filter-bar" method="get" th:action="@{/admin/preguntas}">
         <label class="filter-field"><span>Tema</span>
             <select name="temaId">
                 <option value="">Todos los temas</option>
@@ -31,7 +31,7 @@
             </select>
         </label>
         <button class="button button-dark" type="submit">Aplicar filtros</button>
-        <a class="button button-quiet" th:href="@{/preguntas}">Limpiar</a>
+        <a class="button button-quiet" th:href="@{/admin/preguntas}">Limpiar</a>
         <span class="result-count"><strong th:text="${#lists.size(preguntas)}">40</strong> preguntas</span>
     </form>
 
@@ -44,15 +44,15 @@
                 <span class="question-meta">4 alternativas · Origen <span th:text="${pregunta.origen}">MANUAL</span></span>
             </div>
             <div class="question-actions">
-                <a class="icon-button" th:href="@{/preguntas/{id}/editar(id=${pregunta.id})}" aria-label="Editar pregunta" title="Editar">✎</a>
-                <form method="post" th:action="@{/preguntas/{id}/eliminar(id=${pregunta.id})}" onsubmit="return confirm('¿Eliminar esta pregunta del banco?')">
+                <a class="icon-button" th:href="@{/admin/preguntas/{id}/editar(id=${pregunta.id})}" aria-label="Editar pregunta" title="Editar">✎</a>
+                <form method="post" th:action="@{/admin/preguntas/{id}/eliminar(id=${pregunta.id})}" onsubmit="return confirm('¿Eliminar esta pregunta del banco?')">
                     <button class="icon-button icon-danger" type="submit" aria-label="Eliminar pregunta" title="Eliminar">×</button>
                 </form>
             </div>
         </article>
         <div class="empty-state" th:if="${#lists.isEmpty(preguntas)}">
             <span class="empty-icon">⌕</span><h2>No encontramos preguntas</h2><p>Prueba con otros filtros o crea una pregunta nueva.</p>
-            <a class="button button-primary" th:href="@{/preguntas/nueva}">Crear pregunta</a>
+            <a class="button button-primary" th:href="@{/admin/preguntas/nueva}">Crear pregunta</a>
         </div>
     </section>
     <footer class="page-footer"><span>PetMin Learn</span><span>Las respuestas correctas se mantienen fuera de este listado.</span></footer>

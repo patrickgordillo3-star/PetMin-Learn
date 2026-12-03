@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
+@WithMockUser(roles = "ADMIN")
 class ModulosEducativosMvcTest {
 
     @Autowired private MockMvc mvc;
@@ -42,17 +44,17 @@ class ModulosEducativosMvcTest {
     @Test
     void creaAsignacionPendienteConPreguntaAprobadaDelBanco() throws Exception {
         var tema = temaRepository.findAll().stream().filter(t -> t.getNombre().equals("Saludos")).findFirst().orElseThrow();
-        mvc.perform(post("/docentes/nuevo")
+        mvc.perform(withCsrfPost("/docentes/nuevo")
                         .param("nombres", "Docente")
                         .param("apellidos", "Demostración")
                         .param("correo", "docente.demo@ejemplo.test"))
                 .andExpect(status().is3xxRedirection());
-        mvc.perform(post("/aulas/nueva")
+        mvc.perform(withCsrfPost("/aulas/nueva")
                         .param("nombre", "Aula de prueba")
                         .param("seccion", "A")
                         .param("docenteId", "1"))
                 .andExpect(status().is3xxRedirection());
-        mvc.perform(post("/estudiantes/nuevo")
+        mvc.perform(withCsrfPost("/estudiantes/nuevo")
                         .param("codigoInterno", "EST-DEMO-1")
                         .param("nombres", "Alex")
                         .param("apellidos", "Prueba")
@@ -60,7 +62,7 @@ class ModulosEducativosMvcTest {
                         .param("activo", "true"))
                 .andExpect(status().is3xxRedirection());
 
-        var resultadoAsignacion = mvc.perform(post("/asignaciones")
+        var resultadoAsignacion = mvc.perform(withCsrfPost("/asignaciones")
                         .param("aulaId", "1")
                         .param("estudianteId", "1")
                         .param("temaId", tema.getId().toString())
@@ -68,7 +70,7 @@ class ModulosEducativosMvcTest {
                         .param("cantidadPreguntas", "1")
                         .param("modoSeleccion", "AUTOMATICA"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("/asignaciones/*"))
+                .andExpect(redirectedUrlPattern("/admin/asignaciones/*"))
                 .andReturn();
         String urlDetalle = resultadoAsignacion.getResponse().getRedirectedUrl();
 
@@ -95,4 +97,6 @@ class ModulosEducativosMvcTest {
                 .andExpect(content().string(containsString("¿Cómo se dice «hola» en inglés?")))
                 .andExpect(content().string(containsString("Elige la respuesta correcta")));
     }
+
+ private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder withCsrfPost(String path,Object... args){return post(path,args).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf());}
 }

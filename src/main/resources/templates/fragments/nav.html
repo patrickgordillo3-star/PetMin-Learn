@@ -1,20 +1,32 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
-<body>
-<header class="topbar" th:fragment="navbar">
-    <a class="brand" th:href="@{/}" aria-label="PetMin Learn, inicio">
-        <span class="brand-mark" aria-hidden="true">P</span>
-        <span>PetMin <strong>Learn</strong><small>Aprender para cuidar</small></span>
-    </a>
-    <nav class="main-nav" aria-label="Navegación principal">
-        <a th:href="@{/}">Inicio</a>
-        <a th:href="@{/preguntas}">Banco de preguntas</a>
-        <a th:href="@{/docentes}">Docentes</a>
-        <a th:href="@{/aulas}">Aulas</a>
-        <a th:href="@{/estudiantes}">Estudiantes</a>
-        <a th:href="@{/asignaciones}">Asignaciones</a>
-    </nav>
-    <span class="nav-note">Inglés Básico <span class="dot"></span> Espacio docente</span>
-</header>
-</body>
-</html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"><body>
+<div class="workspace-chrome" th:fragment="navbar" th:with="active=${workspace != null ? workspace.section : 'other'}, currentLabel=${workspace != null ? workspace.label : 'Administración'}">
+    <a class="workspace-skip" href="#main-content">Ir al contenido</a>
+    <header class="workspace-topbar">
+        <a class="brand" th:href="@{/admin}" aria-label="PetMin Learn, inicio"><span class="brand-mark" aria-hidden="true">P</span><span>PetMin <strong>Learn</strong><small>Panel administrativo</small></span></a>
+        <div class="workspace-location"><span>Administración</span><span aria-hidden="true">/</span><strong th:text="${currentLabel}">Inicio</strong></div>
+        <a class="workspace-store-link" th:href="@{/tienda}" target="_blank" rel="noopener">Ver tienda <span aria-hidden="true">↗</span><span class="workspace-sr-only"> (abre otra pestaña)</span></a>
+    </header>
+    <aside class="workspace-sidebar">
+        <nav aria-label="Navegación administrativa"><div th:replace="~{fragments/nav :: menuLinks}"></div></nav>
+        <div class="workspace-sidebar-note"><span class="workspace-note-tag">MODO DE PRUEBA</span><p>La tienda permite probar paquetes sin realizar cobros.</p></div>
+    </aside>
+    <details class="workspace-mobile-menu"><summary>Menú <span th:text="${currentLabel}">Inicio</span></summary><nav aria-label="Navegación administrativa móvil"><div th:replace="~{fragments/nav :: menuLinks}"></div></nav></details>
+</div>
+<div class="workspace-menu-links" th:fragment="menuLinks">
+<a th:href="@{/admin}" th:classappend="${active == 'inicio'} ? 'is-active' : ''" th:attr="aria-current=${active == 'inicio' ? 'page' : null}"><span class="workspace-nav-icon" aria-hidden="true">⌂</span>Inicio</a>
+    <p class="workspace-nav-label">Contenido</p>
+<a th:href="@{/admin/contenido}" th:classappend="${active == 'contenido'} ? 'is-active' : ''" th:attr="aria-current=${active == 'contenido' ? 'page' : null}"><span class="workspace-nav-icon" aria-hidden="true">▧</span>Cursos y temas</a>
+<a th:href="@{/admin/preguntas}" th:classappend="${active == 'preguntas'} ? 'is-active' : ''" th:attr="aria-current=${active == 'preguntas' ? 'page' : null}"><span class="workspace-nav-icon" aria-hidden="true">▤</span>Banco de preguntas</a>
+<a th:href="@{/admin/paquetes}" th:classappend="${active == 'paquetes'} ? 'is-active' : ''" th:attr="aria-current=${active == 'paquetes' ? 'page' : null}"><span class="workspace-nav-icon" aria-hidden="true">▦</span>Paquetes</a>
+<a th:href="@{/admin/ordenes}" th:classappend="${active == 'ordenes'} ? 'is-active' : ''" th:attr="aria-current=${active == 'ordenes' ? 'page' : null}"><span class="workspace-nav-icon" aria-hidden="true">◷</span>Órdenes</a>
+    <p class="workspace-nav-label">Gestión educativa</p>
+<a th:href="@{/admin/docentes}" th:classappend="${active == 'docentes'} ? 'is-active' : ''" th:attr="aria-current=${active == 'docentes' ? 'page' : null}"><span class="workspace-nav-icon" aria-hidden="true">◉</span>Docentes</a>
+<a th:href="@{/admin/aulas}" th:classappend="${active == 'aulas'} ? 'is-active' : ''" th:attr="aria-current=${active == 'aulas' ? 'page' : null}"><span class="workspace-nav-icon" aria-hidden="true">▣</span>Aulas</a>
+<a th:href="@{/admin/estudiantes}" th:classappend="${active == 'estudiantes'} ? 'is-active' : ''" th:attr="aria-current=${active == 'estudiantes' ? 'page' : null}"><span class="workspace-nav-icon" aria-hidden="true">♙</span>Estudiantes</a>
+<a th:href="@{/admin/asignaciones}" th:classappend="${active == 'asignaciones'} ? 'is-active' : ''" th:attr="aria-current=${active == 'asignaciones' ? 'page' : null}"><span class="workspace-nav-icon" aria-hidden="true">✓</span>Asignaciones</a>
+    <form th:action="@{/admin/logout}" method="post">
+        <button class="button button-quiet" type="submit">Cerrar sesión</button>
+    </form>
+</div>
+</body></html>

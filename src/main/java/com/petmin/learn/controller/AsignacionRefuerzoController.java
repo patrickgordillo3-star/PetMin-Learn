@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/asignaciones")
+@RequestMapping({"/admin/asignaciones", "/asignaciones"})
 public class AsignacionRefuerzoController {
 
     private final AsignacionRefuerzoService asignacionService;
@@ -70,7 +70,7 @@ public class AsignacionRefuerzoController {
                 var creada = asignacionService.crearAsignacion(formulario);
                 avisos.addFlashAttribute("mensajeExito", "Asignación creada. Quedó pendiente y contiene "
                         + creada.preguntas().size() + " preguntas.");
-                return "redirect:/asignaciones/" + creada.asignacion().id();
+                return "redirect:/admin/asignaciones/" + creada.asignacion().id();
             } catch (ReglaNegocioException excepcion) {
                 resultado.reject("regla", excepcion.getMessage());
             }

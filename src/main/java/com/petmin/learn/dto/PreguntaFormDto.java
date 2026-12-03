@@ -10,6 +10,9 @@ public class PreguntaFormDto {
 
     @NotNull(message = "Selecciona un tema.")
     private Long temaId;
+    private Long subtemaId;
+    public Long getSubtemaId() { return subtemaId; }
+    public void setSubtemaId(Long value) { subtemaId = value; }
 
     @NotBlank(message = "Escribe el enunciado.")
     @Size(max = 500, message = "El enunciado no puede superar 500 caracteres.")

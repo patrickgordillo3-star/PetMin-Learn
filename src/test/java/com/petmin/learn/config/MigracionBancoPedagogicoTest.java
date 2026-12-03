@@ -92,7 +92,7 @@ class MigracionBancoPedagogicoTest {
             case D -> vigente.getAlternativaD();
         });
         assertEquals(EstadoAsignacion.PENDIENTE, asignaciones.findById(asignacion.getId()).orElseThrow().getEstado());
-        assertEquals(40, preguntas.findAll().stream()
+        assertEquals(45, preguntas.findAll().stream()
                 .filter(pregunta -> pregunta.getEstado() == EstadoPregunta.APROBADA).count());
     }
 

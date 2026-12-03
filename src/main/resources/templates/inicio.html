@@ -1,52 +1,35 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>PetMin Learn | Inicio</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
-<body>
-<div th:replace="~{fragments/nav :: navbar}"></div>
-<main class="page-shell">
-    <section class="hero">
-        <div class="hero-copy">
-            <p class="eyebrow"><span class="eyebrow-line"></span> PLATAFORMA EDUCATIVA</p>
-            <h1>Preguntas que ayudan<br><span>a crecer.</span></h1>
-            <p class="hero-text">Organiza el material de Inglés Básico y prepara actividades para reforzar el aprendizaje, tema por tema.</p>
-            <a class="button button-light" th:href="@{/preguntas}">Explorar el banco <span aria-hidden="true">→</span></a>
-        </div>
-        <div class="hero-art" aria-hidden="true">
-            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-            <div class="book-stack"><div class="book book-back"></div><div class="book book-middle"></div><div class="book book-front"><span>Aa</span></div></div>
-            <span class="spark spark-one">✦</span><span class="spark spark-two">✦</span><span class="hero-pill">¡Vamos paso a paso!</span>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Inicio | PetMin Learn</title><link rel="stylesheet" th:href="@{/css/app.css}"><link rel="stylesheet" th:href="@{/css/workspace.css}"></head>
+<body><div th:replace="~{fragments/nav :: navbar}"></div>
+<main id="main-content" class="page-shell admin-dashboard">
+    <header class="workspace-page-heading"><div><p class="eyebrow">TU ESPACIO DE TRABAJO</p><h1>Organiza el aprendizaje</h1><p class="muted">Prepara preguntas, arma paquetes y acompaña a tus estudiantes desde un mismo lugar.</p></div><a class="button button-primary" th:href="@{/admin/preguntas/nueva}">＋ Crear pregunta</a></header>
+    <section aria-labelledby="bank-summary"><div class="workspace-section-heading"><h2 id="bank-summary">El banco, de un vistazo</h2><a class="text-link" th:href="@{/admin/preguntas}">Abrir banco →</a></div>
+        <div class="workspace-stat-grid">
+            <a class="workspace-stat" th:href="@{/admin/preguntas}"><span class="workspace-stat-icon stat-blue" aria-hidden="true">▤</span><div><span>Preguntas en el banco</span><strong th:text="${totalPreguntas}">0</strong></div><span class="workspace-stat-arrow" aria-hidden="true">↗</span></a>
+            <article class="workspace-stat"><span class="workspace-stat-icon stat-peach" aria-hidden="true">◷</span><div><span>Pendientes de revisión</span><strong th:text="${preguntasPendientes}">0</strong></div></article>
+            <a class="workspace-stat" href="#temas"><span class="workspace-stat-icon stat-mint" aria-hidden="true">▦</span><div><span>Temas disponibles</span><strong th:text="${#lists.size(temas)}">0</strong></div><span class="workspace-stat-arrow" aria-hidden="true">↓</span></a>
         </div>
     </section>
-
-    <section class="section-block">
-        <div class="section-heading">
-            <div><p class="eyebrow">UN VISTAZO AL BANCO</p><h2>Un espacio listo para enseñar</h2></div>
-            <a class="text-link" th:href="@{/preguntas}">Ver todas las preguntas <span aria-hidden="true">→</span></a>
-        </div>
-        <div class="stats-grid">
-            <article class="stat-card stat-blue"><span class="stat-icon">▤</span><span class="stat-label">Preguntas en el banco</span><strong th:text="${totalPreguntas}">40</strong><span class="stat-foot">Material disponible</span></article>
-            <article class="stat-card stat-mint"><span class="stat-icon">✓</span><span class="stat-label">Temas para explorar</span><strong th:text="${#lists.size(temas)}">8</strong><span class="stat-foot">De Inglés Básico</span></article>
-            <article class="stat-card stat-peach"><span class="stat-icon">✎</span><span class="stat-label">Preguntas pendientes</span><strong th:text="${preguntasPendientes}">0</strong><span class="stat-foot">Por revisar</span></article>
+    <section class="workspace-primary-section" aria-labelledby="store-summary">
+        <div class="workspace-section-heading"><h2 id="store-summary">Actividad de la tienda</h2><a class="text-link" th:href="@{/admin/ordenes}">Revisar órdenes →</a></div>
+        <div class="workspace-stat-grid">
+            <a class="workspace-stat" th:href="@{/admin/paquetes}"><div><span>Paquetes publicados</span><strong th:text="${tiendaMetricas.publishedPackages}">0</strong></div></a>
+            <a class="workspace-stat" th:href="@{/admin/ordenes}"><div><span>Simulaciones por revisar</span><strong th:text="${tiendaMetricas.pendingReview}">0</strong></div></a>
+            <a class="workspace-stat" th:href="@{/admin/ordenes(pendientes=false)}"><div><span>Órdenes aprobadas</span><strong th:text="${tiendaMetricas.approvedOrders}">0</strong></div></a>
+            <article class="workspace-stat"><div><span>Clientes con órdenes aprobadas</span><strong th:text="${tiendaMetricas.customers}">0</strong></div></article>
         </div>
     </section>
-
-    <section class="section-block topics-block">
-        <div class="section-heading"><div><p class="eyebrow">INGLÉS BÁSICO</p><h2>Ocho temas para comenzar</h2></div></div>
-        <div class="topics-grid">
-            <a class="topic-card" th:each="tema, estado : ${temas}" th:href="@{/preguntas(temaId=${tema.id})}">
-                <span class="topic-number" th:text="${#numbers.formatInteger(estado.count, 2)}">01</span>
-                <span class="topic-name" th:text="${tema.nombre}">Saludos</span>
-                <span class="topic-arrow" aria-hidden="true">↗</span>
-            </a>
+    <section class="workspace-primary-section" aria-labelledby="content-heading"><div class="workspace-section-heading"><div><p class="eyebrow">CONTENIDO PARA LA APP</p><h2 id="content-heading">De la pregunta al juego</h2></div><span class="workspace-section-note">Un recorrido sencillo, en tres pasos</span></div>
+        <div class="workspace-action-grid">
+            <a class="workspace-action-card" th:href="@{/admin/preguntas}"><span class="workspace-step">01</span><h3>Prepara las preguntas</h3><p>Crea y organiza el contenido por tema. Encuentra lo que necesitas en el banco.</p><span class="workspace-action-link">Ir al banco <span aria-hidden="true">→</span></span></a>
+            <a class="workspace-action-card workspace-action-featured" th:href="@{/admin/paquetes#crear-paquete}"><span class="workspace-step">02</span><h3>Arma un paquete</h3><p>Publica 150 preguntas aprobadas del mismo tema, organizadas en subtemas.</p><span class="workspace-action-link">Crear paquete <span aria-hidden="true">→</span></span></a>
+            <a class="workspace-action-card" th:href="@{/tienda}" target="_blank" rel="noopener"><span class="workspace-step">03</span><h3>Consulta la tienda</h3><p>Revisa cómo verán los paquetes las familias. Las compras siguen siendo de prueba.</p><span class="workspace-action-link">Ver tienda <span aria-hidden="true">↗</span></span></a>
         </div>
     </section>
-
-    <footer class="page-footer"><span>PetMin Learn</span><span>Un proyecto educativo para aprender con cuidado.</span></footer>
-</main>
-</body>
-</html>
+    <div class="workspace-secondary-grid">
+        <section id="temas" class="workspace-panel" aria-labelledby="topics-heading"><div class="workspace-section-heading"><h2 id="topics-heading">Explora por tema</h2><a class="workspace-section-note" href="/admin/contenido">Cursos y subtemas</a></div><div class="workspace-topic-list"><a th:each="tema : ${temas}" th:href="@{/admin/preguntas(temaId=${tema.id})}"><span th:text="${tema.nombre}">Tema</span><span aria-hidden="true">→</span></a></div><p class="muted" th:if="${#lists.isEmpty(temas)}">Todavía no hay temas disponibles.</p></section>
+        <section class="workspace-panel" aria-labelledby="education-heading"><p class="eyebrow">GESTIÓN EDUCATIVA</p><h2 id="education-heading">Acompaña a tu grupo</h2><p class="muted">Organiza a las personas y prepara sus actividades de refuerzo.</p><div class="workspace-education-links"><a th:href="@{/admin/docentes}"><span>Docentes</span><small>Responsables de las aulas</small><b aria-hidden="true">→</b></a><a th:href="@{/admin/aulas}"><span>Aulas</span><small>Grupos de aprendizaje</small><b aria-hidden="true">→</b></a><a th:href="@{/admin/estudiantes}"><span>Estudiantes</span><small>Perfiles y grupos</small><b aria-hidden="true">→</b></a><a th:href="@{/admin/asignaciones}"><span>Asignaciones</span><small>Actividades de refuerzo</small><b aria-hidden="true">→</b></a></div></section>
+    </div>
+    <footer class="page-footer"><span>PetMin Learn · Administración</span><span>Contenido organizado para aprender con cuidado.</span></footer>
+</main></body></html>

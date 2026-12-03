@@ -23,6 +23,15 @@ public class Pregunta {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "tema_id", nullable = false)
     private Tema tema;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "subtema_id")
+    private com.petmin.learn.market.Subtema subtema;
+    public com.petmin.learn.market.Subtema getSubtema() { return subtema; }
+    public void asignarSubtema(com.petmin.learn.market.Subtema value) {
+        if (value != null && !value.getTema().getId().equals(tema.getId()))
+            throw new IllegalArgumentException("El subtema debe pertenecer al tema de la pregunta.");
+        subtema = value;
+    }
 
     @Column(nullable = false, length = 500)
     private String enunciado;

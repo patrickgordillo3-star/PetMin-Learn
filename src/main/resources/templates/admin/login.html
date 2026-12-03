@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Acceso administrativo | PetMin Learn</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/admin-login.css}">
+</head>
+<body class="admin-login">
+    <main class="admin-login-card">
+        <a class="brand" th:href="@{/tienda}"><span class="brand-mark" aria-hidden="true">P</span>PetMin <strong>Learn</strong></a>
+        <h1>Acceso administrativo</h1>
+        <p class="field-error" th:if="${param.error}" role="alert">El usuario o la contraseña son incorrectos.</p>
+        <p th:if="${param.logout}" role="status">Sesión cerrada.</p>
+        <form th:action="@{/admin/login}" method="post">
+            <label for="username">Usuario</label>
+            <input id="username" name="username" autocomplete="username" required>
+            <label for="password">Contraseña</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button class="button button-primary" type="submit">Iniciar sesión</button>
+        </form>
+        <a class="back-link" th:href="@{/tienda}">Volver a la tienda</a>
+    </main>
+</body>
+</html>

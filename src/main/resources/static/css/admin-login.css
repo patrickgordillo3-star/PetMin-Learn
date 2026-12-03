@@ -1,0 +1,46 @@
+.admin-login {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: #f4f8fc;
+}
+
+.admin-login-card {
+    width: min(100%, 430px);
+    padding: clamp(24px, 5vw, 40px);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+}
+
+.admin-login-card h1 {
+    margin: 22px 0;
+    font-size: 28px;
+    line-height: 1.2;
+}
+
+.admin-login-card form {
+    display: grid;
+    gap: 10px;
+    margin: 18px 0;
+}
+
+.admin-login-card input {
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid #8398a9;
+    border-radius: 8px;
+}
+
+.admin-login-card :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+
+.admin-login-card button {
+    margin-top: 8px;
+}

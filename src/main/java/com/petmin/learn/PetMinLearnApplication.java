@@ -7,6 +7,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class PetMinLearnApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(PetMinLearnApplication.class, args);
+        var context = SpringApplication.run(PetMinLearnApplication.class, args);
+        if (context.getEnvironment().matchesProfiles("migrate-h2")) {
+            context.close();
+        }
     }
 }

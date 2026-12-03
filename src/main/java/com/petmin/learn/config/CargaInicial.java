@@ -31,6 +31,9 @@ public class CargaInicial {
     private static final String CLAVE_MIGRACION_VOCABULARIO_V7 = "ingles-basico-vocabulario-directo-v7";
 
     @Bean
+    @org.springframework.context.annotation.Profile("!migrate-h2")
+    @org.springframework.context.annotation.Primary
+    @org.springframework.core.annotation.Order(0)
     ApplicationRunner cargarBancoInicial(ServicioCargaInicial servicio) {
         return args -> servicio.inicializarSiCorresponde();
     }

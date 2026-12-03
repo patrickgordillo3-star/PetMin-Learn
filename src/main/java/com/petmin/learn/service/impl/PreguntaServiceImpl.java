@@ -30,6 +30,16 @@ public class PreguntaServiceImpl implements PreguntaService {
     private final PreguntaAsignadaRepository preguntaAsignadaRepository;
     private final TemaService temaService;
     private final PreguntaMapper preguntaMapper;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.petmin.learn.market.SubtemaRepository subtemas;
+    private void asignarSubtema(Pregunta pregunta, PreguntaFormDto formulario) {
+        if (subtemas == null) return; // Constructor-only unit fixtures have no database.
+        var subtema = formulario.getSubtemaId() == null
+            ? subtemas.findByTemaIdAndNombreIgnoreCase(pregunta.getTema().getId(), "General")
+                .orElseGet(() -> subtemas.save(new com.petmin.learn.market.Subtema("General", pregunta.getTema())))
+            : subtemas.findById(formulario.getSubtemaId()).orElseThrow(() -> new PreguntaInvalidaException("Selecciona un subtema existente."));
+        pregunta.asignarSubtema(subtema);
+    }
 
     public PreguntaServiceImpl(PreguntaRepository preguntaRepository, PreguntaAsignadaRepository preguntaAsignadaRepository,
                                TemaService temaService,
@@ -71,6 +81,7 @@ public class PreguntaServiceImpl implements PreguntaService {
         validarAlternativas(formulario);
         Tema tema = temaService.obtenerTemaPorId(formulario.getTemaId());
         Pregunta pregunta = construirPregunta(formulario, tema);
+        asignarSubtema(pregunta, formulario);
         return preguntaMapper.toVistaDto(preguntaRepository.save(pregunta));
     }
 
@@ -89,12 +100,14 @@ public class PreguntaServiceImpl implements PreguntaService {
                     limpiar(formulario.getAlternativaC()), limpiar(formulario.getAlternativaD()),
                     formulario.getRespuestaCorrecta(), limpiar(formulario.getExplicacion()),
                     formulario.getDificultad(), pregunta.getOrigen(), EstadoPregunta.APROBADA);
+            asignarSubtema(versionNueva, formulario);
             return preguntaMapper.toVistaDto(preguntaRepository.save(versionNueva));
         }
         pregunta.actualizar(tema, limpiar(formulario.getEnunciado()), limpiar(formulario.getAlternativaA()),
                 limpiar(formulario.getAlternativaB()), limpiar(formulario.getAlternativaC()),
                 limpiar(formulario.getAlternativaD()), formulario.getRespuestaCorrecta(),
                 limpiar(formulario.getExplicacion()), formulario.getDificultad());
+        asignarSubtema(pregunta, formulario);
         return preguntaMapper.toVistaDto(preguntaRepository.save(pregunta));
     }
 
@@ -110,6 +123,10 @@ public class PreguntaServiceImpl implements PreguntaService {
 
     @Override
     public void validarAlternativas(PreguntaFormDto formulario) {
+        if (formulario.getSubtemaId() != null && subtemas != null) {
+            var selected = subtemas.findById(formulario.getSubtemaId()).orElseThrow(() -> new PreguntaInvalidaException("Selecciona un subtema existente."));
+            if (!selected.getTema().getId().equals(formulario.getTemaId())) throw new PreguntaInvalidaException("El subtema debe pertenecer al tema elegido.");
+        }
         List<String> alternativas = Arrays.asList(formulario.getAlternativaA(), formulario.getAlternativaB(),
                 formulario.getAlternativaC(), formulario.getAlternativaD());
         if (alternativas.stream().anyMatch(valor -> valor == null || valor.isBlank())) {

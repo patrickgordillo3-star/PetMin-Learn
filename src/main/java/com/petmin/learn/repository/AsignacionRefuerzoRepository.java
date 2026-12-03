@@ -15,7 +15,7 @@ public interface AsignacionRefuerzoRepository extends JpaRepository<AsignacionRe
     List<AsignacionRefuerzo> findByEstudianteIdOrderByFechaCreacionDesc(Long estudianteId);
     @Query("select a from AsignacionRefuerzo a join fetch a.estudiante e join fetch e.aula au " +
             "join fetch a.tema join fetch a.docenteResponsable where " +
-            "(:aulaId is null or au.id = :aulaId) and (:estudianteId is null or e.id = :estudianteId) " +
+            "au.id = coalesce(:aulaId, au.id) and e.id = coalesce(:estudianteId, e.id) " +
             "order by a.fechaCreacion desc")
     List<AsignacionRefuerzo> buscar(@Param("aulaId") Long aulaId, @Param("estudianteId") Long estudianteId);
     @Override

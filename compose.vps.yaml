@@ -1,0 +1,19 @@
+services:
+  app:
+    environment:
+      SPRING_PROFILES_ACTIVE: server
+      PETMIN_STORE_DEMO_ENABLED: ${PETMIN_STORE_DEMO_ENABLED:-true}
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/8080
+          printf 'GET /healthz HTTP/1.0\r\n\r\n' >&3
+          read -r protocol status rest <&3
+          test "$$status" = 204
+      start_period: 45s
+      interval: 10s
+      timeout: 3s
+      retries: 6
